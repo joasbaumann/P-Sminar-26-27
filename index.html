@@ -1,0 +1,1805 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Das Labor von Dr. Newton – Physik-Escape-Room, Jahrgangsstufe 9">
+<title>Das Labor von Dr. Newton</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Turret+Road:wght@400;700&family=Red+Hat+Text:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: klebende Anzeigeleiste (Timer + Ziffern) über Millimeterpapier; Funkverkehr und Entscheidungen oben, darunter Orte als Reiter mit je einer Szene und einem Rätsel. */
+:root {
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --ink: #14213a;
+  --muted: #56627a;
+  --line: #c9d1de;
+  --grid: #dfe5ee;
+  --accent: #d9480f;
+  --accent-ink: #ffffff;
+  --ok: #1b7f4b;
+  --bad: #b42318;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1626; --surface: #162238; --ink: #e6ecf6; --muted: #93a1ba; --line: #2a3a58; --grid: #15213a;
+    --accent: #ff8a3d; --accent-ink: #1a0f05; --ok: #4cc38a; --bad: #ff7b72;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1626; --surface: #162238; --ink: #e6ecf6; --muted: #93a1ba; --line: #2a3a58; --grid: #15213a;
+  --accent: #ff8a3d; --accent-ink: #1a0f05; --ok: #4cc38a; --bad: #ff7b72;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font: 16px/1.55 var(--font-body);
+}
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface);
+}
+.wrap {
+  width: 100%; max-width: 880px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: 0.01em; }
+p { margin: 0 0 0.9em; max-width: 65ch; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+
+/* HUD */
+.hud { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.hud .wrap { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; padding-block: 10px; }
+.brand { font-family: var(--font-display); font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; min-width: 0; }
+.hud-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.timer { font-family: var(--font-mono); font-weight: 600; font-size: 24px; font-variant-numeric: tabular-nums; line-height: 1; }
+.timer small { font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; display: block; margin-bottom: 2px; }
+.timer.warn { color: var(--accent); }
+.timer.over { color: var(--bad); }
+.pen { font-family: var(--font-mono); font-weight: 600; font-size: 16px; min-width: 4.5ch; font-variant-numeric: tabular-nums; }
+.pen.neg { color: var(--bad); }
+.pen.pos { color: var(--ok); }
+.slots { display: flex; gap: 6px; }
+.slot { width: 24px; height: 34px; display: grid; place-items: center; border: 1.5px solid var(--line); border-radius: 3px; font-family: var(--font-mono); font-weight: 600; font-size: 20px; color: var(--muted); background: var(--bg); }
+.slot.on { border-color: var(--accent); color: var(--ink); background: var(--surface); }
+
+/* Buttons */
+.btn { appearance: none; cursor: pointer; font: 600 15px/1 var(--font-body); padding: 12px 18px; min-height: 44px; border-radius: 4px; border: 1.5px solid var(--accent); background: var(--accent); color: var(--accent-ink); }
+.btn:hover { filter: brightness(1.06); }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn.ghost:hover { border-color: var(--ink); filter: none; }
+.btn.small { min-height: 36px; padding: 8px 12px; font-size: 13px; }
+.btn[disabled] { opacity: 0.5; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Intro */
+.intro { padding-block: 32px 48px; }
+.intro .panel { padding: 28px; }
+.intro h1 { font-size: clamp(36px, 8vw, 60px); line-height: 0.98; text-transform: uppercase; margin-bottom: 18px; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 20px 0 24px; padding: 0; list-style: none; }
+.rules li { border-top: 2px solid var(--ink); padding-top: 8px; font-size: 14px; color: var(--muted); }
+.rules b { display: block; color: var(--ink); font-family: var(--font-mono); font-size: 18px; }
+details { margin-top: 22px; font-size: 14px; color: var(--muted); }
+summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+details ol { margin: 10px 0 0; padding-left: 20px; }
+details li { margin-bottom: 4px; }
+.story { margin: 0 0 22px; max-width: 65ch; }
+.story .stamp { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.story blockquote { margin: 0 0 0.9em; padding: 4px 0 4px 16px; border-left: 3px solid var(--accent); font-style: italic; }
+
+/* Game */
+.game { padding-block: 18px 80px; }
+.radio { border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--surface); border-radius: 4px; padding: 12px 14px; margin-bottom: 14px; }
+.radio .eyebrow { margin-bottom: 4px; color: var(--accent); }
+.radio[data-who="KESSLER"] { border-left-color: var(--bad); }
+.radio[data-who="KESSLER"] .eyebrow { color: var(--bad); }
+.radio p { margin: 0; }
+.radio details { margin-top: 8px; }
+.radio ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+.radio li { margin-bottom: 4px; }
+.dec { border: 1.5px solid var(--accent); background: var(--surface); border-radius: 6px; padding: 16px; margin-bottom: 14px; }
+.dec .eyebrow { color: var(--accent); }
+.dec p { margin-bottom: 4px; }
+.opts { display: grid; gap: 8px; margin-top: 12px; }
+.opt { appearance: none; cursor: pointer; text-align: left; font: 600 15px/1.3 var(--font-body); color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 4px; padding: 12px 14px; min-height: 44px; }
+.opt:hover { border-color: var(--ink); }
+.opt small { display: block; font-weight: 400; color: var(--muted); margin-top: 3px; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; }
+.tab { appearance: none; cursor: pointer; flex: 0 0 auto; font: 600 14px/1.2 var(--font-body); color: var(--ink); padding: 10px 14px; min-height: 44px; border-radius: 4px; border: 1.5px solid var(--line); background: var(--surface); display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.tab span { font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--muted); }
+.tab[aria-current="true"] { border-color: var(--ink); box-shadow: 0 2px 0 var(--ink); }
+.tab.solved span { color: var(--ok); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 22px; }
+.panel h2 { font-size: 34px; line-height: 1; margin-bottom: 12px; }
+.scene { font-size: 17px; }
+.task { border-left: 3px solid var(--accent); padding-left: 14px; margin: 14px 0 16px; }
+.task p { margin-bottom: 6px; }
+.aid { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; border: 1px dashed var(--line); border-radius: 4px; padding: 10px 12px; margin-bottom: 14px; font-size: 14px; color: var(--muted); }
+.aid b { color: var(--ink); }
+.aid.on { border-style: solid; border-color: var(--ok); }
+.aid.on span { display: block; }
+.info { border: 1px solid var(--ok); border-radius: 4px; padding: 10px 12px; margin: 0 0 14px; font-family: var(--font-mono); font-size: 13px; }
+.figure { border: 1px solid var(--line); border-radius: 4px; background: var(--bg); padding: 8px; margin-bottom: 14px; }
+.figure svg { display: block; width: 100%; height: auto; overflow: hidden; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.row > * { min-width: 0; }
+label.lbl { font-size: 13px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type="text"] { font: 500 18px/1 var(--font-mono); padding: 12px; min-height: 44px; width: 140px; max-width: 100%; border: 1.5px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); }
+input[type="range"] { width: min(360px, 100%); accent-color: var(--accent); min-height: 44px; }
+.readout { font-family: var(--font-mono); font-weight: 600; font-size: 18px; min-width: 8ch; font-variant-numeric: tabular-nums; }
+.msg { min-height: 1.5em; margin: 12px 0 0; font-size: 15px; }
+.msg.bad { color: var(--bad); }
+.msg.ok { color: var(--ok); font-weight: 600; }
+.hints { margin-top: 20px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.hints ol { margin: 10px 0 0; padding-left: 22px; color: var(--muted); font-size: 15px; }
+.hints li { margin-bottom: 4px; }
+.reveal { margin-top: 18px; padding: 14px 16px; border: 1.5px solid var(--ok); border-radius: 4px; display: flex; align-items: flex-start; gap: 16px; }
+.reveal .digit { font-family: var(--font-mono); font-weight: 600; font-size: 48px; line-height: 1; color: var(--ok); }
+.reveal p { margin: 0; }
+
+/* SVG */
+.s-line { stroke: var(--ink); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.s-fill { fill: var(--surface); stroke: var(--ink); stroke-linejoin: round; }
+.s-text { fill: var(--ink); font-family: var(--font-mono); font-size: 12px; }
+.s-muted { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; }
+.beam-rect { fill: var(--ink); }
+.weight { fill: var(--accent); stroke: var(--ink); stroke-width: 1.5; }
+.weight-text { fill: var(--accent-ink); font-family: var(--font-mono); font-size: 12px; font-weight: 600; text-anchor: middle; }
+.ray { stroke: var(--accent); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.mirror { stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
+.mirror-hit { stroke: transparent; stroke-width: 30; stroke-linecap: round; cursor: pointer; }
+.sensor { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.sensor.lit { fill: var(--ok); }
+.pend-bob { fill: var(--ink); }
+.pend-bob.mine { fill: var(--accent); }
+.mctl { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; }
+.mctl b { font-family: var(--font-mono); font-size: 13px; }
+.mctl .ang { font-family: var(--font-mono); font-weight: 600; min-width: 5ch; text-align: center; font-variant-numeric: tabular-nums; }
+.mirror-ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.stopwatch { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.sw-display { font-family: var(--font-mono); font-weight: 600; font-size: 28px; min-width: 7ch; font-variant-numeric: tabular-nums; }
+
+/* Tresor */
+.code { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 6px; }
+.code input { width: 38px; height: 56px; text-align: center; font-size: 26px; padding: 0; }
+.shake { animation: shake 0.4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.note { margin-top: 20px; padding: 20px; border: 1.5px solid var(--ok); border-radius: 4px; background: var(--bg); }
+.note h3 { font-size: 28px; margin-bottom: 10px; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 14px; font-family: var(--font-mono); font-size: 14px; }
+
+/* Stromausfall */
+body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 25; opacity: 0; transition: opacity 1.5s; background: radial-gradient(ellipse at center, rgba(4, 7, 14, 0.05) 30%, rgba(4, 7, 14, 0.7) 100%); }
+body[data-dim="1"]::after { opacity: 0.4; }
+body[data-dim="2"]::after { opacity: 0.7; }
+body[data-dim="3"]::after { opacity: 1; }
+.flick-layer { position: fixed; inset: 0; z-index: 26; pointer-events: none; background: rgba(4, 7, 14, 0.8); opacity: 0; }
+.flick-layer.go { animation: flick 0.9s steps(1) 1; }
+@keyframes flick { 0% { opacity: 0.8; } 10% { opacity: 0; } 20% { opacity: 0.7; } 35% { opacity: 0; } 55% { opacity: 0.5; } 70% { opacity: 0; } 100% { opacity: 0; } }
+
+/* PRISMA */
+.fab { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 40; box-shadow: 0 2px 0 var(--ink); }
+.drawer { position: fixed; right: 0; bottom: 0; z-index: 50; width: min(420px, 100%); height: min(80vh, 640px); background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; display: flex; flex-direction: column; gap: 10px; padding: 14px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) 16px; box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.25); }
+.dr-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dr-title { font-family: var(--font-display); font-size: 26px; letter-spacing: 0.06em; }
+.dr-status { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin: 0; }
+.dr-know { font-size: 14px; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 10px; }
+.msgs { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.b { max-width: 92%; padding: 9px 12px; border-radius: 6px; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.b.me { align-self: flex-end; background: var(--ink); color: var(--surface); }
+.b.ai { align-self: flex-start; background: var(--bg); border: 1px solid var(--line); }
+.b.err { color: var(--bad); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { cursor: pointer; min-height: 36px; font: 500 13px var(--font-body); border: 1.5px solid var(--line); background: transparent; color: var(--ink); border-radius: 999px; padding: 6px 12px; }
+.chip:hover { border-color: var(--ink); }
+.dr-form { display: flex; gap: 8px; }
+.dr-form input { flex: 1; width: auto; min-width: 0; font: 400 16px var(--font-body); }
+
+@media (prefers-reduced-motion: reduce) { .shake { animation: none; } .flick-layer.go { animation: none; } body::after { transition: none; } }
+@media (max-width: 480px) {
+  .panel { padding: 16px; }
+  .panel h2 { font-size: 30px; }
+  .intro .panel { padding: 20px; }
+}
+
+/* Trainer-Look: ruhige Lernseite, runde Karten, Pillen, weicher Hintergrund */
+:root {
+  --bg: #f3f5fb; --surface: #ffffff; --ink: #1e2340; --muted: #5d6586; --line: #dde2f0; --grid: transparent;
+  --accent: #5b4bdb; --accent-ink: #ffffff; --ok: #12805c; --bad: #c9302c;
+  --font-display: 'Space Grotesk', system-ui, sans-serif; --font-body: 'Inter', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111426; --surface: #1a1f38; --ink: #e9ebf8; --muted: #9aa2c4; --line: #2b3256; --accent: #8c80ff; --accent-ink: #12102b; --ok: #4cd1a0; --bad: #ff8a84; } }
+:root[data-theme="dark"] { --bg: #111426; --surface: #1a1f38; --ink: #e9ebf8; --muted: #9aa2c4; --line: #2b3256; --accent: #8c80ff; --accent-ink: #12102b; --ok: #4cd1a0; --bad: #ff8a84; }
+body { background-image: none; }
+h1, h2, h3 { letter-spacing: 0; }
+.sitebar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.sitebar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding-block: 12px; }
+.logo { font: 700 18px/1 var(--font-display); }
+.logo i { font-style: normal; margin-right: 6px; }
+.sitebar nav { display: flex; gap: 14px; font-size: 14px; color: var(--muted); }
+.pagehead { padding-block: 26px 6px; }
+.pagehead h1 { font-size: clamp(28px, 6vw, 40px); line-height: 1.1; }
+.pagehead p { color: var(--muted); margin: 6px 0 0; font-size: 15px; }
+.hud { background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); }
+.brand { font-size: 18px; text-transform: none; letter-spacing: 0; }
+.timer, .pen { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; }
+.timer { font-size: 20px; }
+.timer small { display: inline; margin: 0 8px 0 0; }
+.pen { min-width: 0; }
+.pen:empty { display: none; }
+.slot { border-radius: 8px; border-width: 1.5px; }
+.btn, .opt, .tab, input[type="text"], .aid, .mctl, .figure, .info, .reveal, .radio, .dec { border-radius: 12px; }
+.btn { border-radius: 999px; }
+.panel { border-radius: 16px; box-shadow: 0 1px 2px rgba(30,35,64,.06), 0 8px 24px rgba(30,35,64,.05); }
+.tab[aria-current="true"] { border-color: var(--accent); box-shadow: none; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.intro h1 { text-transform: none; font-size: clamp(30px, 7vw, 46px); line-height: 1.08; }
+.rules li { border-top: 3px solid var(--accent); }
+.eyebrow { font-family: var(--font-body); font-weight: 600; font-size: 12px; }
+.sitefoot { border-top: 1px solid var(--line); background: var(--surface); margin-top: 40px; font-size: 13px; color: var(--muted); }
+.sitefoot .wrap { padding-block: 18px; }
+
+/* Blau-Look: nachtblaues Labor, Eisblau, offen und scrollbar */
+:root{--bg:#060b16;--surface:#0e1830;--ink:#e6f0ff;--muted:#8aa3c7;--line:#1c3157;--grid:transparent;--accent:#38bdf8;--accent-ink:#04121f;--warn:#fbbf24;--ok:#34d399;--bad:#fb7185;--font-display:'Turret Road','Arial Narrow',system-ui,sans-serif;--font-body:'Red Hat Text',system-ui,sans-serif;color-scheme:dark;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#060b16;--surface:#0e1830;--ink:#e6f0ff;--muted:#8aa3c7;--line:#1c3157;--grid:transparent;--accent:#38bdf8;--accent-ink:#04121f;--warn:#fbbf24;--ok:#34d399;--bad:#fb7185;--font-display:'Turret Road','Arial Narrow',system-ui,sans-serif;--font-body:'Red Hat Text',system-ui,sans-serif;color-scheme:dark;}}
+:root[data-theme="dark"],:root[data-theme="light"]{--bg:#060b16;--surface:#0e1830;--ink:#e6f0ff;--muted:#8aa3c7;--line:#1c3157;--grid:transparent;--accent:#38bdf8;--accent-ink:#04121f;--warn:#fbbf24;--ok:#34d399;--bad:#fb7185;--font-display:'Turret Road','Arial Narrow',system-ui,sans-serif;--font-body:'Red Hat Text',system-ui,sans-serif;color-scheme:dark;}
+body{background-color:#060b16;background-image:radial-gradient(ellipse at 50% -10%,#10285a 0,#08122a 40%,#060b16 80%);background-size:auto;background-repeat:no-repeat;background-attachment:fixed;font-family:var(--font-body);scroll-behavior:smooth}
+body::before{background:#060b16}
+h1,h2,h3,.brand,.timer,.btn,.eyebrow{font-family:var(--font-display)}
+h1,h2{text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+/* Kopf */
+.wrap{max-width:1200px}
+.hud{background:rgba(6,11,22,.92);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.hud .wrap.hg{display:grid;grid-template-columns:1fr auto 1fr;grid-template-areas:"brand timer right" "slots slots slots";align-items:center;gap:6px 14px;padding-block:8px}
+.brand{grid-area:brand;display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink)}
+.atom{width:34px;height:34px;color:var(--accent);flex:none}
+.hud-right{grid-area:right;display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap}
+.slots{grid-area:slots;display:flex;justify-content:center;gap:6px}
+.timer{grid-area:timer;position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;padding:6px 44px 8px;color:var(--ink);clip-path:polygon(9% 0,91% 0,100% 50%,91% 100%,9% 100%,0 50%);background:var(--accent);border:0;border-radius:0;box-shadow:none;letter-spacing:.06em;min-width:190px}
+.timer::before{content:"";position:absolute;inset:2px;z-index:-1;clip-path:polygon(9% 0,91% 0,100% 50%,91% 100%,9% 100%,0 50%);background:#081a38}
+.timer small{display:block;margin:0;font:600 10px/1.2 var(--font-body);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.timer span{font:700 clamp(26px,5vw,38px)/1 var(--font-display);color:#e6f7ff;text-shadow:0 0 14px rgba(56,189,248,.6)}
+.timer.warn{background:var(--warn)}.timer.over{background:var(--bad)}
+.pen{background:transparent;border:1px solid var(--line);color:var(--warn);border-radius:999px}
+.slot{background:#08122a;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
+.slot.on{border-color:var(--accent);color:#e6f7ff;text-shadow:0 0 8px rgba(56,189,248,.7);box-shadow:0 0 10px rgba(56,189,248,.25)}
+.btn{background:linear-gradient(#4cc6fb,#1d8fd6);color:#04121f;border:1px solid #7dd3fc;border-radius:8px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.btn:hover{box-shadow:0 0 18px rgba(56,189,248,.45)}
+.btn.big{font-size:17px;padding:14px 28px;min-height:52px}
+.btn.ghost{background:rgba(56,189,248,.06);color:var(--accent);border:1px solid rgba(56,189,248,.45)}
+#resetBtn{color:var(--ink)}
+/* Panels */
+.panel{background:linear-gradient(160deg,#0f1d3a,#0a1428);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.45);scroll-margin-top:96px}
+.panel[data-st]{margin-top:22px;border-top:3px solid var(--accent)}
+.panel.solved{border-top-color:var(--ok)}
+.panel.solved .eyebrow::after{content:" · ✓ gelöst";color:var(--ok)}
+.eyebrow{background:transparent;color:#7dd3fc;padding:0;border-radius:0;font-size:12px;letter-spacing:.22em;text-transform:uppercase}
+.radio .eyebrow,.dec .eyebrow{color:var(--accent)}
+.radio[data-who="KESSLER"] .eyebrow{color:var(--bad)}
+.task{background:rgba(56,189,248,.08);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:12px 16px}
+.opt,.mctl,.aid,.figure,.info,.radio,.dec,.reveal,input[type="text"]{border-radius:10px}
+.figure{background:#07101f;border:1px solid var(--line)}
+.opt{background:#0c1830;border-color:var(--line)}
+input[type="text"]{background:#07101f;border-color:#2a4573;color:var(--ink)}
+input[type="text"]:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+.radio{background:rgba(56,189,248,.07);border-color:rgba(56,189,248,.35)}
+.dec{background:#0c1830;border-color:var(--accent)}
+.stamp{color:var(--accent);letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+.rules li{border-top:3px solid var(--accent);background:#0c1830;border-radius:0 0 10px 10px}
+/* Hero */
+.intro .wrap{display:grid;gap:18px}
+.herop{position:relative;overflow:hidden;min-height:clamp(420px,62vh,560px);display:flex;align-items:center;padding:0;border-top:1px solid var(--line)}
+.herobg{position:absolute;inset:0}
+.herobg svg{width:100%;height:100%;display:block}
+.herop::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,10,21,.96) 0,rgba(5,10,21,.82) 40%,rgba(5,10,21,.1) 75%)}
+.herotxt{position:relative;z-index:1;max-width:560px;padding:clamp(24px,5vw,56px)}
+.herotxt h1{font-size:clamp(34px,7vw,64px);line-height:1.02;margin:12px 0 14px;text-transform:none;letter-spacing:-.01em}
+.lead{font-size:clamp(15px,2.4vw,18px);color:#cfe0f8;margin:0 0 12px}
+.warnline{color:#7dd3fc;font-weight:700;margin:0 0 20px}
+@media(max-width:700px){.herop::after{background:linear-gradient(180deg,rgba(5,10,21,.7),rgba(5,10,21,.92))}}
+/* Mission Control */
+.mc{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start;margin-bottom:6px}
+.mchead{margin:0 0 12px;color:var(--muted);font-size:14px}
+.mcr{position:sticky;top:104px;display:grid;gap:10px}
+.face{border:1px solid rgba(56,189,248,.4);border-radius:12px;overflow:hidden;background:#06142b}
+.face svg{display:block;width:100%;height:auto;max-height:190px}
+.mcr .radio{margin:0}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;overflow:visible;padding-bottom:0;margin-bottom:0}
+.tab{display:flex;flex-direction:column;align-items:stretch;gap:0;text-align:left;padding:0;min-height:0;border-radius:12px;overflow:hidden;background:#0c1830;border:1px solid var(--line);color:var(--ink);font-family:var(--font-body);transition:transform .15s,border-color .15s}
+.tab:hover{border-color:var(--accent);transform:translateY(-2px)}
+.tab .art svg{display:block;width:100%;height:auto}
+.tab .tb{display:flex;flex-direction:column;gap:3px;padding:10px 12px 12px}
+.tab small{font:700 10px/1 var(--font-display);letter-spacing:.2em;color:var(--muted)}
+.tab b{font:700 13px/1.15 var(--font-display);letter-spacing:.03em;text-transform:uppercase;overflow-wrap:anywhere}
+.tab em{font-style:normal;font-size:12px;color:var(--muted)}
+.tab .lvl{display:flex;gap:3px;margin-top:4px}
+.tab .lvl i{width:16px;height:4px;background:#243a63;border-radius:2px}
+.tab .lvl i.on{background:var(--accent)}
+.tab span{margin-top:6px;font:700 11px/1 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tab[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 20px rgba(56,189,248,.25)}
+.tab.solved{border-color:rgba(52,211,153,.6)}
+.tab.solved span{color:var(--ok)}
+.tab[data-i="8"]{grid-column:1/-1;flex-direction:row;align-items:center}
+.tab[data-i="8"] .art{width:150px;flex:none}
+.statusbar{display:grid;grid-template-columns:minmax(0,2fr) auto auto;gap:14px;margin:18px 0 6px;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:rgba(14,24,48,.8)}
+.sm{display:flex;align-items:center;gap:12px;min-width:0}
+.sm b{font:700 12px/1 var(--font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.sm strong{font:700 18px/1 var(--font-display);color:#e6f7ff;white-space:nowrap}
+.sbar{flex:1;height:8px;border-radius:6px;background:#12264a;overflow:hidden;min-width:40px}
+.sbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#1d8fd6,#7dd3fc);transition:width .6s}
+.sbar i.low{background:linear-gradient(90deg,#e11d48,#fb7185)}
+@media(max-width:1000px){.statusbar{grid-template-columns:1fr}.mc{grid-template-columns:1fr}.mcr{position:static;order:-1;grid-template-columns:150px 1fr;align-items:stretch}.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.hud .wrap.hg{grid-template-columns:1fr auto;grid-template-areas:"brand right" "timer timer" "slots slots"}.timer{justify-self:center}.brand span{display:none}.statusbar{grid-template-columns:1fr}.mcr{grid-template-columns:1fr}.face svg{max-height:130px}.tab[data-i="8"] .art{width:110px}}
+.sitefoot{background:#060b16;border-top:1px solid var(--line);letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+</style>
+
+<header class="hud">
+  <div class="wrap hg">
+    <div class="brand"><svg class="atom" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="20" cy="20" rx="17" ry="6.5"/><ellipse cx="20" cy="20" rx="17" ry="6.5" transform="rotate(60 20 20)"/><ellipse cx="20" cy="20" rx="17" ry="6.5" transform="rotate(120 20 20)"/></g><circle cx="20" cy="20" r="3" fill="currentColor"/></svg><span>Labor 07 / Sicherheitszentrale</span></div>
+    <div class="timer" id="timer"><small id="timerLabel">Bis Mitternacht</small><span id="timerVal">60:00</span></div>
+    <div class="hud-right"><span class="pen" id="pen" aria-live="polite"></span><button class="btn ghost small" id="resetBtn" type="button" hidden>⏏ Notausgang</button></div>
+    <div class="slots" id="slots" aria-label="Gefundene Ziffern"></div>
+  </div>
+</header>
+
+<main>
+  <section class="intro" id="intro">
+    <div class="wrap">
+      <div class="panel herop">
+        <div class="herobg" aria-hidden="true"><svg viewBox="0 0 1200 520" preserveAspectRatio="xMaxYMid slice" focusable="false"><defs><linearGradient id="hbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1c3b"/><stop offset="1" stop-color="#050a15"/></linearGradient><radialGradient id="lamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#9fe0ff" stop-opacity=".9"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient><linearGradient id="desk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16345f"/><stop offset="1" stop-color="#08111f"/></linearGradient></defs>
+<rect width="1200" height="520" fill="url(#hbg)"/>
+<g stroke="#1c3f73" stroke-width="2" fill="none"><path d="M520 40v330M700 40v330M880 40v330M1060 40v330M520 40H1200M520 150H1200M520 260H1200"/></g>
+<g fill="#bfe3ff" opacity=".85"><rect x="560" y="22" width="150" height="8" rx="4"/><rect x="800" y="22" width="150" height="8" rx="4"/><rect x="1020" y="22" width="150" height="8" rx="4"/></g>
+<g font-family="Turret Road, Arial Narrow, sans-serif" fill="#7dd3fc" opacity=".8"><text x="560" y="120" font-size="26">F = m · a</text><text x="560" y="168" font-size="22">E = ½ · m · v²</text><text x="740" y="120" font-size="20">U = R · I</text><text x="740" y="168" font-size="20">T = 2π √(L/g)</text></g>
+<g><rect x="900" y="190" width="240" height="46" rx="4" fill="#0a1d3c" stroke="#38bdf8"/><text x="1020" y="220" text-anchor="middle" font-family="Turret Road, Arial Narrow, sans-serif" font-size="20" letter-spacing="3" fill="#bfe3ff">KESSLER DYNAMICS</text></g>
+<g><rect x="620" y="290" width="120" height="76" rx="4" fill="#0a2a55" stroke="#38bdf8" stroke-width="2"/><path d="M634 312h60M634 328h90M634 344h40" stroke="#7dd3fc" stroke-width="3"/>
+<rect x="780" y="270" width="140" height="96" rx="4" fill="#0a2a55" stroke="#38bdf8" stroke-width="2"/><path d="M796 330l24-24 22 14 30-34 24 8" fill="none" stroke="#7dd3fc" stroke-width="3"/>
+<rect x="960" y="290" width="150" height="76" rx="4" fill="#0a2a55" stroke="#38bdf8" stroke-width="2"/><circle cx="1035" cy="328" r="22" fill="none" stroke="#7dd3fc" stroke-width="3"/></g>
+<rect x="0" y="376" width="1200" height="144" fill="url(#desk)"/><path d="M0 376H1200" stroke="#38bdf8" stroke-width="2" opacity=".6"/>
+<circle cx="430" cy="210" r="150" fill="url(#lamp)" opacity=".55"/>
+<g stroke="#9fb7d8" stroke-width="6" fill="none" stroke-linecap="round"><path d="M360 376l50-120 70-64"/></g><path d="M440 168c30-14 62-4 70 22l-80 12c-8-14-4-26 10-34z" fill="#12294d" stroke="#7dd3fc" stroke-width="3"/><circle cx="472" cy="206" r="10" fill="#e6f7ff"/>
+<rect x="520" y="386" width="46" height="40" rx="6" fill="#12294d" stroke="#7dd3fc" stroke-width="2"/><path d="M566 396h14c10 0 10 20 0 20h-14" fill="none" stroke="#7dd3fc" stroke-width="2"/>
+<rect x="600" y="400" width="150" height="48" rx="3" fill="#0e2547" stroke="#1c3f73" transform="rotate(-3 600 400)"/><g stroke="#38bdf8" stroke-width="2" opacity=".7"><path d="M616 416h110M616 428h70" transform="rotate(-3 600 400)"/></g>
+</svg>
+</div>
+        <div class="herotxt">
+          <div class="eyebrow">Escape Room · Physik · Jahrgangsstufe 9</div>
+          <h1>Das Labor von Dr. Newton</h1>
+          <p class="lead">Dr. Newton ist verschwunden. PRISMA, die Labor-KI, braucht eure Hilfe. Kessler Dynamics will das Ergebnis aus dem Tresor, und die Zeit läuft.</p>
+          <p class="warnline">⌛ Ihr habt 60 Minuten bis Mitternacht.</p>
+          <button class="btn big" id="startBtn" type="button">▶ Mission starten</button>
+        </div>
+      </div>
+      <div class="panel storyp">
+        <div class="story">
+          <p class="stamp">23:00 Uhr · Labor 7 · Noch 60 Minuten bis Mitternacht</p>
+          <p>Dr. Newton ist seit drei Tagen verschwunden. Sein Büro steht offen, die Kaffeetasse ist noch warm. Auf dem Bildschirm flackert PRISMA, seine Labor-KI, beschädigt von einem Stromstoß.</p>
+          <blockquote>„Ich kann nur noch erklären, nicht mehr lösen. Dr. Newton hat sein wichtigstes Ergebnis im Tresor eingeschlossen. Um Mitternacht schaltet der Netzbetreiber das Gebäude ab, dann bleibt der Tresor für immer zu. Und Kessler ist schon im Haus.“</blockquote>
+          <p>Kessler Dynamics will das Ergebnis haben. Den Code hat Dr. Newton an acht Orten im Labor versteckt. Ihr bestimmt, wo ihr anfangt, welche Hilfsmittel ihr einsetzt und wem ihr vertraut.</p>
+        </div>
+        <ul class="rules">
+          <li><b>60 Minuten</b>Fehler, Hinweise und Hilfsmittel kosten zusätzlich Zeit.</li>
+          <li><b>Eure Wahl</b>Reihenfolge, Hilfsmittel und drei Entscheidungen.</li>
+          <li><b>3 Enden</b>Wie ihr entscheidet, bestimmt den Schluss.</li>
+        </ul>
+        <details>
+          <summary>Lösungen für die Spielleitung</summary>
+          <ol>
+            <li>Schreibtisch: Links 2·30 + 4·15 + 1,5·40 + Balken 6·10 = 240, rechts 4·20 + 3·30 + 5·x = 240, also x = 14 cm, Ziffer 4</li>
+            <li>Schaltschrank: (R₁+R₄) = 12 Ω parallel zu R₂ = 6 Ω ergibt 4 Ω, plus R₃ = 2 Ω ergibt 6 Ω, I = 36 V / 6 Ω = 6 A, an der Parallelschaltung liegen 24 V, im ersten Zweig fließen 2 A, an R₁ liegen 16 V, Ziffer 7</li>
+            <li>Laserkammer: Spiegel 150°, 150°, 15°, 60°, Ziffer 1</li>
+            <li>Standuhr: Der Simulator läuft mit Marsschwerkraft, g = 3,71 m/s², das 1-m-Pendel braucht 3,26 s. 12 Schwingungen in 60 s bedeuten T = 5 s, L = g·T²/(4π²) ≈ 2,35 m (Toleranz 2,29 bis 2,41 m), Ziffer 9</li>
+            <li>Kugelbahn: Fallzeit √(2·1,25/9,81) ≈ 0,505 s, für 1,00 m braucht die Kugel v ≈ 1,98 m/s, 0,8·g·h = ½·v² ergibt h ≈ 0,25 m (Toleranz 24 bis 26 cm), Ziffer 3</li>
+            <li>Stoßbahn: 6·3 − m·3 = (6 + m)·1 ergibt m = 3 kg; Energie vorher 40,5 J, nachher 4,5 J, in Wärme 36 J, Ziffer 8</li>
+            <li>Trafoschrank: U₂ = 240 V · 50/1000 = 12 V, P = 24 W, I₁ = 24 W / 240 V = 0,1 A, Ziffer 2</li>
+            <li>Zählrohr: Probe allein 800 und 100 Imp/min, Halbwertszeit 4 min; von 800 auf 25 sind fünf Halbierungen, also 20 min, Ziffer 5</li>
+            <li>Tresor: 4 – 7 – 1 – 9 – 3 – 8 – 2 – 5</li>
+          </ol>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="game" id="game" hidden>
+    <div class="wrap">
+      <div class="dec" id="decision" hidden></div>
+      <div class="mc">
+        <div class="mcl">
+          <p class="mchead">Eure Mission: acht Rätsel, ein Tresor. Alle Räume sind offen, ihr scrollt oder tippt auf eine Karte.</p>
+          <nav class="tabs" id="tabs" aria-label="Orte"></nav>
+        </div>
+        <aside class="mcr">
+          <div class="face" aria-hidden="true"><svg viewBox="0 0 200 150"><defs><pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#38bdf8" opacity=".18"/></pattern></defs><rect width="200" height="150" fill="#06142b"/><circle cx="100" cy="78" r="64" fill="none" stroke="#1c3f73" stroke-width="1.5"/><circle cx="100" cy="78" r="48" fill="none" stroke="#1c3f73" stroke-width="1"/><path d="M100 22c-24 0-38 18-38 42 0 22 10 38 24 46v14h28v-14c14-8 24-24 24-46 0-24-14-42-38-42z" fill="#0d2a52" stroke="#38bdf8" stroke-width="2"/><ellipse cx="84" cy="66" rx="7" ry="4" fill="#7dd3fc"/><ellipse cx="116" cy="66" rx="7" ry="4" fill="#7dd3fc"/><path d="M88 96q12 8 24 0" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/><path d="M100 70v14" stroke="#38bdf8" stroke-width="1.5" opacity=".6"/><rect width="200" height="150" fill="url(#scan)"/><text x="10" y="142" fill="#7dd3fc" font-size="9" letter-spacing="2">PRISMA // CORE</text></svg></div>
+          <div class="radio" id="radio" hidden role="status" aria-live="polite">
+            <div class="eyebrow" id="radioWho">PRISMA</div>
+            <p id="radioText"></p>
+            <details id="radioMore" hidden><summary>Verlauf</summary><ul id="radioHist"></ul></details>
+          </div>
+        </aside>
+      </div>
+      <div class="statusbar" id="statusbar">
+        <div class="sm"><b>⚡ Energie</b><div class="sbar"><i id="sbBar"></i></div><strong id="sbPct">100%</strong></div>
+        <div class="sm"><b>◈ Rätsel</b><strong id="sbSolved">0 / 8</strong></div>
+        <div class="sm"><b>☾ Mitternacht</b><strong id="sbMid">Protokoll aktiv</strong></div>
+      </div>
+
+      <!-- Ort 1: Schreibtisch -->
+      <article class="panel" data-st="0" hidden>
+        <div class="eyebrow">Ort 1 · Hebelgesetz</div>
+        <h2>Newtons Schreibtisch</h2>
+        <p class="scene">Der Schreibtisch steht noch so da, wie Newton ihn verlassen hat. Die oberste Schublade hängt an einer Balkenwaage und lässt sich nur öffnen, wenn die Waage im Gleichgewicht ist. Der Balken ist selbst schwer.</p>
+        <div class="task">
+          <p>Links hängen ein 2-kg-Gewicht bei 30 cm, ein 4-kg-Gewicht bei 15 cm und ein 1,5-kg-Gewicht bei 40 cm Abstand zum Drehpunkt. Rechts hängen schon ein 4-kg-Gewicht bei 20 cm und ein 3-kg-Gewicht bei 30 cm. Der Balken wiegt 6 kg, sein Schwerpunkt (roter Punkt) liegt 10 cm links vom Drehpunkt. Das 5-kg-Gewicht liegt daneben.</p>
+          <p><b>Wo muss das 5-kg-Gewicht rechts hängen?</b> Ohne Wasserwaage seht ihr die Neigung nur nach einem Fehlversuch.</p>
+        </div>
+        <div class="aid" id="aid0"></div>
+        <div class="figure">
+          <svg id="seesaw" viewBox="0 0 600 250" role="img" aria-label="Balkenwaage mit drei Gewichten links, zwei festen Gewichten rechts und einem verschiebbaren 5-kg-Gewicht">
+            <line x1="20" y1="232" x2="580" y2="232" class="s-line" stroke-width="2"/>
+            <polygon points="300,176 268,232 332,232" class="s-fill" stroke-width="2"/>
+            <g id="beam">
+              <rect x="40" y="164" width="520" height="12" class="beam-rect"/>
+              <g id="ticks"></g>
+            </g>
+            <circle cx="300" cy="170" r="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div class="row">
+          <div>
+            <label class="lbl" for="slideX">Abstand des 5-kg-Gewichts zum Drehpunkt</label>
+            <div class="row"><input type="range" id="slideX" min="2" max="50" step="1" value="40"><span class="readout" id="slideOut">40 cm</span></div>
+          </div>
+          <button class="btn" id="seesawBtn" type="button">Gewicht loslassen</button>
+        </div>
+        <p class="msg" id="msg0" role="status"></p>
+      </article>
+
+      <!-- Ort 2: Schaltschrank -->
+      <article class="panel" data-st="1" hidden>
+        <div class="eyebrow">Ort 2 · Ohmsches Gesetz, gemischte Schaltung</div>
+        <h2>Der Schaltschrank</h2>
+        <p class="scene">Hinter der Wandverkleidung sitzt der Schaltschrank des Labors. Hinter einem Vorwiderstand teilt sich der Strom auf zwei Zweige auf. Das Sicherheitsschloss ist an ein Voltmeter gekoppelt, das die Spannung an R₁ misst.</p>
+        <div class="task">
+          <p>Die Batterie liefert 36 V. Der Vorwiderstand R₃ hat 2 Ω. Dahinter liegen zwei Zweige parallel: Im ersten Zweig sitzen R₁ = 8 Ω und R₄ = 4 Ω in Reihe, im zweiten Zweig R₂ = 6 Ω.</p>
+          <p><b>Wie viel Volt zeigt das Voltmeter an R₁ an?</b></p>
+        </div>
+        <div class="aid" id="aid1"></div>
+        <div class="figure">
+          <svg viewBox="0 0 480 270" role="img" aria-label="Schaltung: 36-Volt-Batterie, Vorwiderstand 2 Ohm, danach parallel ein Zweig mit R1 gleich 8 Ohm und R4 gleich 4 Ohm in Reihe und ein Zweig mit R2 gleich 6 Ohm, Voltmeter an R1">
+            <g class="s-line" stroke-width="2.5">
+              <path d="M60 40 V95"/><path d="M60 115 V230"/>
+              <path d="M40 95 H80"/><path d="M50 115 H70" stroke-width="5"/>
+              <path d="M60 40 H90"/><path d="M150 40 H330"/>
+              <path d="M200 40 V80"/><path d="M200 130 V145"/><path d="M200 185 V230"/>
+              <path d="M330 40 V105"/><path d="M330 165 V230"/>
+              <path d="M60 230 H330"/>
+              <path d="M200 80 H262 V87"/><path d="M262 123 V130 H200"/>
+            </g>
+            <rect x="90" y="28" width="60" height="24" class="s-fill" stroke-width="2.5"/>
+            <rect x="186" y="80" width="28" height="50" class="s-fill" stroke-width="2.5"/>
+            <rect x="186" y="145" width="28" height="40" class="s-fill" stroke-width="2.5"/>
+            <rect x="316" y="105" width="28" height="60" class="s-fill" stroke-width="2.5"/>
+            <circle cx="262" cy="105" r="18" class="s-fill" stroke-width="2.5"/>
+            <text class="s-text" x="262" y="110" text-anchor="middle" style="font-size:14px;font-weight:600">V ?</text>
+            <text class="s-text" x="120" y="22" text-anchor="middle" style="font-size:14px">R₃ = 2 Ω</text>
+            <text class="s-text" x="178" y="110" text-anchor="end" style="font-size:14px">R₁ = 8 Ω</text>
+            <text class="s-text" x="178" y="170" text-anchor="end" style="font-size:14px">R₄ = 4 Ω</text>
+            <text class="s-text" x="354" y="140" style="font-size:14px">R₂ = 6 Ω</text>
+            <text class="s-text" x="34" y="110" text-anchor="end" style="font-size:14px">36 V</text>
+            <text class="s-muted" x="60" y="254">Batterie</text>
+          </svg>
+        </div>
+        <p class="info" id="mm" hidden>Multimeter: Am Vorwiderstand R₃ fallen 12 V ab.</p>
+        <div class="row">
+          <div><label class="lbl" for="amp">Spannung an R₁ in Volt</label><input type="text" id="amp" inputmode="decimal" autocomplete="off" placeholder="z. B. 12"></div>
+          <button class="btn" id="ampBtn" type="button">Schloss testen</button>
+        </div>
+        <p class="msg" id="msg1" role="status"></p>
+      </article>
+
+      <!-- Ort 3: Laserkammer -->
+      <article class="panel" data-st="2" hidden>
+        <div class="eyebrow">Ort 3 · Reflexionsgesetz</div>
+        <h2>Die Laserkammer</h2>
+        <p class="scene">Die Kammer ist von Newtons Messlaser durchzogen. Er strahlt nach rechts. Unten rechts sitzt ein Sensor, der ein Kästchen mit einem Tonband öffnet. Eine Trennwand versperrt den geraden Weg dorthin, und jeder Fehlschuss weckt Kessler im Nebenraum. Der Strahl muss einen Umweg über mehrere Spiegel nehmen.</p>
+        <div class="task">
+          <p>Stellt die vier Spiegel in 15-Grad-Schritten ein. Der Strahl wird erst beim Test sichtbar, ein Fehlschuss kostet 20 Sekunden.</p>
+          <p><b>Lenkt den Strahl auf den Sensor.</b> Tippt einen Spiegel an oder nutzt die Knöpfe.</p>
+        </div>
+        <div class="aid" id="aid2"></div>
+        <div class="figure">
+          <svg id="laser" viewBox="0 0 600 360" role="img" aria-label="Laser, drei drehbare Spiegel und ein Lichtsensor">
+            <rect x="8" y="286" width="50" height="28" rx="3" class="s-fill" stroke-width="2"/>
+            <text class="s-muted" x="33" y="342" text-anchor="middle">Laser</text>
+            <text class="s-muted" x="540" y="342" text-anchor="middle">Sensor</text>
+            <rect x="486" y="235" width="8" height="125" class="beam-rect"/>
+            <text class="s-muted" x="490" y="228" text-anchor="middle">Wand</text>
+            <polyline id="ray" class="ray" points=""/>
+            <g id="mirrors"></g>
+            <circle id="sensor" class="sensor" cx="540" cy="300" r="20"/>
+          </svg>
+        </div>
+        <div class="mirror-ctl" id="mctl"></div>
+        <p class="info" id="angles" hidden></p>
+        <div class="row"><button class="btn" id="testBtn" type="button">Laser testen</button></div>
+        <p class="msg" id="msg2" role="status"></p>
+      </article>
+
+      <!-- Ort 4: Standuhr -->
+      <article class="panel" data-st="3" hidden>
+        <div class="eyebrow">Ort 4 · Periodendauer</div>
+        <h2>Die Standuhr</h2>
+        <p class="scene">Die Standuhr im Flur steuert das Schloss zum Tresorraum. Das Schloss öffnet sich nur, wenn euer Pendel in genau einer Minute zwölf volle Schwingungen macht. Newton hat die Uhr in seinem Schwerkraft-Simulator aufgebaut, auf dem Display steht nur „g = ?“. Daneben hängt sein Vergleichspendel, einen Meter lang.</p>
+        <div class="task">
+          <p>Das Vergleichspendel links hat 1 m Länge und schwingt unter derselben Schwerkraft wie euer Pendel. Das Pendel rechts könnt ihr verlängern oder verkürzen.</p>
+          <p><b>Wie lang muss euer Pendel sein, damit es in 60 Sekunden genau 12 volle Schwingungen macht?</b></p>
+        </div>
+        <div class="aid" id="aid3"></div>
+        <p class="info" id="formula" hidden>Formelblatt: T = 2π · √(L / g). Gilt für Fadenpendel mit kleinem Ausschlag. Die Fallbeschleunigung g hängt vom Ort ab und kann im Simulator vom Erdwert 9,81 m/s² abweichen.</p>
+        <div class="stopwatch">
+          <span class="sw-display" id="swDisplay">0,00 s</span>
+          <button class="btn small" id="swToggle" type="button">Start</button>
+          <button class="btn ghost small" id="swReset" type="button">Null</button>
+          <button class="btn ghost small" id="pendPause" type="button">Pendel anhalten</button>
+        </div>
+        <div class="figure">
+          <svg id="pendSvg" viewBox="0 0 600 312" role="img" aria-label="Vergleichspendel mit 1 Meter und einstellbares Pendel">
+            <line x1="60" y1="24" x2="540" y2="24" class="s-line" stroke-width="5"/>
+            <text class="s-text" x="170" y="302" text-anchor="middle">Vergleich 1,00 m</text>
+            <text class="s-text" id="myLabel" x="430" y="302" text-anchor="middle">Euer Pendel</text>
+          </svg>
+        </div>
+        <div class="row">
+          <div>
+            <label class="lbl" for="slideL">Länge eures Pendels</label>
+            <div class="row"><input type="range" id="slideL" min="0.1" max="2.5" step="0.01" value="0.8"><span class="readout" id="lenOut">0,80 m</span></div>
+          </div>
+          <button class="btn" id="pendBtn" type="button">Länge einrasten</button>
+        </div>
+        <p class="msg" id="msg3" role="status"></p>
+      </article>
+
+      <!-- Ort 5: Kugelbahn -->
+      <article class="panel" data-st="4" hidden>
+        <div class="eyebrow">Ort 5 · Energieerhaltung, waagrechter Wurf</div>
+        <h2>Die Kugelbahn</h2>
+        <p class="scene">Im Nebenlabor steht Newtons Kugelbahn. Eine Stahlkugel rollt eine Rampe hinab und verlässt die Tischkante waagrecht. Auf dem Boden steht ein Becher, und im Becher liegt der Schlüssel zum Archiv.</p>
+        <div class="task">
+          <p>Der Tisch ist 1,25 m hoch, der Becher steht 1,00 m hinter der Tischkante auf dem Boden. Auf der Rampe gehen 20 % der Lageenergie als Reibungswärme verloren. Danach fliegt die Kugel frei, Luftwiderstand gibt es nicht.</p>
+          <p><b>Aus welcher Höhe über der Tischplatte muss die Kugel losgelassen werden?</b></p>
+        </div>
+        <div class="aid" id="aid4"></div>
+        <div class="figure">
+          <svg viewBox="0 0 600 300" role="img" aria-label="Tisch mit Rampe, Kugel und Becher auf dem Boden">
+            <line x1="20" y1="277.5" x2="580" y2="277.5" class="s-line" stroke-width="2"/>
+            <rect x="40" y="140" width="160" height="8" class="beam-rect"/>
+            <line x1="55" y1="148" x2="55" y2="277.5" class="s-line" stroke-width="3"/>
+            <line x1="185" y1="148" x2="185" y2="277.5" class="s-line" stroke-width="3"/>
+            <polyline id="ramp" class="s-line" stroke-width="3" points=""/>
+            <path d="M298 258 L302 277.5 L318 277.5 L322 258" class="s-line" stroke-width="2.5"/>
+            <text class="s-muted" x="310" y="296" text-anchor="middle">Becher</text>
+            <line x1="200" y1="285" x2="310" y2="285" class="s-line" stroke-width="1" stroke-dasharray="3 3"/>
+            <text class="s-muted" x="255" y="281" text-anchor="middle">1,00 m</text>
+            <text class="s-muted" x="212" y="212">1,25 m</text>
+            <line x1="206" y1="144" x2="206" y2="277" class="s-line" stroke-width="1" stroke-dasharray="3 3"/>
+            <circle id="landMark" cx="0" cy="271" r="4" fill="var(--bad)" visibility="hidden"/>
+            <circle id="ball" cx="50" cy="100" r="6" class="weight"/>
+          </svg>
+        </div>
+        <div class="row">
+          <div>
+            <label class="lbl" for="slideH">Starthöhe über der Tischplatte</label>
+            <div class="row"><input type="range" id="slideH" min="5" max="50" step="1" value="40"><span class="readout" id="hOut">40 cm</span></div>
+          </div>
+          <button class="btn" id="ballBtn" type="button">Kugel loslassen</button>
+        </div>
+        <p class="msg" id="msg4" role="status"></p>
+      </article>
+
+      <!-- Ort 6: Stoßbahn -->
+      <article class="panel" data-st="5" hidden>
+        <div class="eyebrow">Ort 6 · Impulserhaltung</div>
+        <h2>Die Stoßbahn</h2>
+        <p class="scene">Auf einer Luftkissenbahn stehen zwei Wagen mit Magnetkupplung. Newton hat einen Stoßversuch aufgezeichnet, aber die Masse von Wagen B verwischt. Das Sicherheitsfach öffnet sich nur, wenn ihr den Versuch richtig auswertet.</p>
+        <div class="task">
+          <p>Wagen A (6 kg) fährt mit 3 m/s nach rechts. Wagen B kommt ihm mit 3 m/s entgegen. Beim Stoß rasten die Wagen ein und fahren gemeinsam mit 1 m/s nach rechts weiter. Reibung gibt es nicht.</p>
+          <p><b>Welche Masse hat Wagen B, und wie viel kinetische Energie wird beim Stoß in Wärme umgewandelt?</b></p>
+        </div>
+        <div class="aid" id="aid5"></div>
+        <p class="info" id="impInfo" hidden>Impulsmesser: Der Gesamtimpuls beider Wagen nach dem Stoß beträgt 9 kg·m/s nach rechts.</p>
+        <div class="figure">
+          <svg viewBox="0 0 600 200" role="img" aria-label="Vorher: Wagen A mit 6 Kilogramm fährt nach rechts, Wagen B kommt entgegen. Nachher: beide rollen gemeinsam nach rechts">
+            <text class="s-muted" x="20" y="22">Vorher</text>
+            <line x1="20" y1="80" x2="580" y2="80" class="s-line" stroke-width="2"/>
+            <rect x="120" y="42" width="90" height="34" class="weight"/>
+            <text class="weight-text" x="165" y="64">A 6 kg</text>
+            <path d="M215 59 H275 M268 52 L276 59 L268 66" class="s-line" stroke-width="2.5"/>
+            <text class="s-text" x="245" y="40" text-anchor="middle">3 m/s</text>
+            <rect x="380" y="42" width="70" height="34" class="s-fill" stroke-width="2"/>
+            <text class="s-text" x="415" y="64" text-anchor="middle">B ?</text>
+            <path d="M375 59 H315 M322 52 L314 59 L322 66" class="s-line" stroke-width="2.5"/>
+            <text class="s-text" x="345" y="40" text-anchor="middle">3 m/s</text>
+            <text class="s-muted" x="20" y="122">Nachher</text>
+            <line x1="20" y1="180" x2="580" y2="180" class="s-line" stroke-width="2"/>
+            <rect x="240" y="142" width="90" height="34" class="weight"/>
+            <rect x="330" y="142" width="70" height="34" class="s-fill" stroke-width="2"/>
+            <text class="weight-text" x="285" y="164">A</text>
+            <text class="s-text" x="365" y="164" text-anchor="middle">B</text>
+            <path d="M410 159 H450 M443 152 L451 159 L443 166" class="s-line" stroke-width="2.5"/>
+            <text class="s-text" x="430" y="140" text-anchor="middle">1 m/s</text>
+          </svg>
+        </div>
+        <div class="row">
+          <div><label class="lbl" for="mB">Masse von Wagen B in kg</label><input type="text" id="mB" inputmode="decimal" autocomplete="off" placeholder="z. B. 2,5"></div>
+          <div><label class="lbl" for="eQ">In Wärme umgewandelte Energie in J</label><input type="text" id="eQ" inputmode="decimal" autocomplete="off" placeholder="z. B. 12"></div>
+          <button class="btn" id="pushBtn" type="button">Auswerten</button>
+        </div>
+        <p class="msg" id="msg5" role="status"></p>
+      </article>
+
+      <!-- Ort 7: Trafoschrank -->
+      <article class="panel" data-st="6" hidden>
+        <div class="eyebrow">Ort 7 · Elektromagnetismus, Transformator</div>
+        <h2>Der Trafoschrank</h2>
+        <p class="scene">Die Archivtür öffnet ein kleiner Motor. Er braucht 2,0 A bei der Spannung, die ein Transformator aus der Netzspannung macht. Das Typenschild am Schrank ist verkratzt, nur die Windungszahlen sind noch zu lesen.</p>
+        <div class="task">
+          <p>Der Transformator ist ideal, es gibt keine Verluste. Die Primärspule hat 1000 Windungen und liegt an 240 V. Die Sekundärspule hat 50 Windungen und treibt den Motor mit 2,0 A.</p>
+          <p><b>Welche Spannung liegt sekundär an, und welche Stromstärke fließt in der Primärspule?</b></p>
+        </div>
+        <div class="aid" id="aid6"></div>
+        <p class="info" id="trafoInfo" hidden>Formelblatt: Idealer Transformator: U₁ : U₂ = N₁ : N₂ und U₁ · I₁ = U₂ · I₂.</p>
+        <div class="figure">
+          <svg viewBox="0 0 600 220" role="img" aria-label="Transformator mit Eisenkern, Primärspule mit 1000 Windungen an 240 Volt und Sekundärspule mit 50 Windungen">
+            <rect x="215" y="40" width="170" height="140" class="s-fill" stroke-width="3"/>
+            <rect x="245" y="70" width="110" height="80" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+            <rect x="198" y="75" width="44" height="70" class="weight"/>
+            <rect x="358" y="95" width="44" height="30" class="weight"/>
+            <text class="s-text" x="190" y="112" text-anchor="end">N₁ = 1000</text>
+            <text class="s-muted" x="190" y="130" text-anchor="end">U₁ = 240 V</text>
+            <text class="s-text" x="410" y="108">N₂ = 50</text>
+            <text class="s-muted" x="410" y="126">I₂ = 2,0 A</text>
+            <text class="s-muted" x="300" y="205" text-anchor="middle">Eisenkern</text>
+          </svg>
+        </div>
+        <div class="row">
+          <div><label class="lbl" for="u2">Sekundärspannung U₂ in V</label><input type="text" id="u2" inputmode="decimal" autocomplete="off" placeholder="z. B. 24"></div>
+          <div><label class="lbl" for="i1">Primärstrom I₁ in A</label><input type="text" id="i1" inputmode="decimal" autocomplete="off" placeholder="z. B. 0,5"></div>
+          <button class="btn" id="trafoBtn" type="button">Schloss testen</button>
+        </div>
+        <p class="msg" id="msg6" role="status"></p>
+      </article>
+
+      <!-- Ort 8: Zählrohr -->
+      <article class="panel" data-st="7" hidden>
+        <div class="eyebrow">Ort 8 · Kernphysik, Halbwertszeit</div>
+        <h2>Das Zählrohr</h2>
+        <p class="scene">Im Keller steht ein Bleibehälter mit einer schwach radioaktiven Probe. Ein Zählrohr hat ihre Strahlung aufgezeichnet. Der Behälter öffnet sich, sobald ihr den richtigen Zeitpunkt nennt.</p>
+        <div class="task">
+          <p>Ohne Probe zählt das Zählrohr 20 Impulse pro Minute (Nulleffekt). Mit Probe misst es zu Beginn 820 Impulse pro Minute und nach 12 Minuten noch 120 Impulse pro Minute.</p>
+          <p><b>Nach wie vielen Minuten seit Beginn der Messung beträgt die Zählrate der Probe allein nur noch 25 Impulse pro Minute?</b></p>
+        </div>
+        <div class="aid" id="aid7"></div>
+        <p class="info" id="series" hidden>Messreihe: Nach 4 min 420 Imp/min, nach 8 min 220 Imp/min (jeweils mit Nulleffekt).</p>
+        <div class="figure">
+          <svg viewBox="0 0 600 260" role="img" aria-label="Diagramm der Zählrate in Impulsen pro Minute über der Zeit in Minuten">
+            <line x1="60" y1="220" x2="560" y2="220" class="s-line" stroke-width="2"/>
+            <line x1="60" y1="20" x2="60" y2="220" class="s-line" stroke-width="2"/>
+            <text class="s-muted" x="560" y="244" text-anchor="end">t in min</text>
+            <text class="s-muted" x="66" y="18">Impulse pro Minute</text>
+            <text class="s-muted" x="60" y="238" text-anchor="middle">0</text>
+            <text class="s-muted" x="300" y="238" text-anchor="middle">12</text>
+            <text class="s-muted" x="540" y="238" text-anchor="middle">24</text>
+            <text class="s-muted" x="54" y="60" text-anchor="end">800</text>
+            <text class="s-muted" x="54" y="140" text-anchor="end">400</text>
+            <line x1="60" y1="216" x2="560" y2="216" class="s-line" stroke-width="1" stroke-dasharray="4 4"/>
+            <text class="s-muted" x="556" y="210" text-anchor="end">Nulleffekt 20</text>
+            <circle cx="60" cy="56" r="5" class="weight"/>
+            <text class="s-text" x="70" y="52">820</text>
+            <circle cx="300" cy="196" r="5" class="weight"/>
+            <text class="s-text" x="310" y="192">120</text>
+            <g id="extraPts" hidden>
+              <circle cx="140" cy="136" r="5" class="weight"/><text class="s-text" x="150" y="132">420</text>
+              <circle cx="220" cy="176" r="5" class="weight"/><text class="s-text" x="230" y="172">220</text>
+            </g>
+          </svg>
+        </div>
+        <div class="row">
+          <div><label class="lbl" for="dt">Zeit seit Beginn in Minuten</label><input type="text" id="dt" inputmode="decimal" autocomplete="off" placeholder="z. B. 15"></div>
+          <button class="btn" id="decayBtn" type="button">Behälter öffnen</button>
+        </div>
+        <p class="msg" id="msg7" role="status"></p>
+      </article>
+
+      <!-- Ort 9: Tresorraum -->
+      <article class="panel" data-st="8" hidden>
+        <div class="eyebrow">Finale</div>
+        <h2>Der Tresorraum</h2>
+        <p class="scene">Der Tresor steht kalt und schwer im Raum. Auf dem Boden zeichnet sich der Schatten von jemandem ab, der vor der Tür wartet.</p>
+        <div class="task">
+          <p>Gebt die acht Ziffern in der Reihenfolge der Orte 1 bis 8 ein. Ein falscher Code löst den Alarm aus und kostet 60 Sekunden.</p>
+        </div>
+        <div class="code" id="code">
+          <input type="text" id="c0" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Ziffer 1">
+          <input type="text" id="c1" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Ziffer 2">
+          <input type="text" id="c2" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Ziffer 3">
+          <input type="text" id="c3" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Ziffer 4">
+          <input type="text" id="c4" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Ziffer 5">
+          <input type="text" id="c5" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Ziffer 6">
+          <input type="text" id="c6" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Ziffer 7">
+          <input type="text" id="c7" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Ziffer 8">
+        </div>
+        <p class="msg" id="msgMissing"></p>
+        <div class="row"><button class="btn" id="safeBtn" type="button">Tresor öffnen</button></div>
+        <p class="msg" id="msg8" role="status"></p>
+        <div class="note" id="note" hidden>
+          <div class="eyebrow">Brief aus dem Tresor</div>
+          <h3 id="noteTitle">Der Tresor ist offen, und das Licht geht wieder an.</h3>
+          <div id="noteBody"></div>
+          <div id="noteDec" hidden></div>
+          <p id="rank" style="margin-top:14px"></p>
+          <div class="stats" id="stats"></div>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+<footer class="sitefoot"><div class="wrap">Das Labor von Dr. Newton · Escape Room Physik · Jahrgangsstufe 9 · Energie, Impuls, Trafo, Radioaktivität</div></footer>
+
+<div class="flick-layer" id="flick" aria-hidden="true"></div>
+<button class="btn fab" id="askBtn" type="button" aria-expanded="false" aria-controls="drawer" hidden>PRISMA fragen</button>
+<aside class="drawer" id="drawer" hidden aria-label="PRISMA, die Labor-KI">
+  <div class="dr-head">
+    <div><div class="eyebrow">Labor-KI</div><div class="dr-title">PRISMA</div></div>
+    <button class="btn ghost small" id="dClose" type="button">Schließen</button>
+  </div>
+  <p class="dr-status" id="dStatus"></p>
+  <div class="dr-know" id="dKnow"></div>
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <div class="chips" id="chips"></div>
+  <form class="dr-form" id="dForm">
+    <input type="text" id="dIn" autocomplete="off" placeholder="Was versteht ihr nicht?" aria-label="Frage an PRISMA">
+    <button class="btn small" id="dSend" type="submit">Fragen</button>
+    <button class="btn ghost small" id="dStop" type="button" hidden>Stopp</button>
+  </form>
+</aside>
+
+<script>
+(function () {
+  var KEY = 'newton-lab-v5';
+  var TOTAL = 3600;
+  var CODE = [4, 7, 1, 9, 3, 8, 2, 5];
+  /* Illustrationen für die Raumkarten */
+  var ART = (function () {
+    var S1 = '#7dd3fc', S2 = '#38bdf8', F1 = '#12294d', F2 = '#1d4ed8';
+    function wrap(inner) {
+      return '<svg viewBox="0 0 160 90" aria-hidden="true" focusable="false"><rect width="160" height="90" fill="#0a1730"/>' +
+        '<path d="M0 78H160" stroke="#16335e" stroke-width="2"/><g fill="none" stroke="' + S1 + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + '</g></svg>';
+    }
+    return [
+      wrap('<g transform="rotate(-7 80 50)"><rect x="18" y="46" width="124" height="7" rx="3" fill="' + S2 + '"/><rect x="28" y="26" width="20" height="20" fill="' + F2 + '"/><rect x="58" y="32" width="14" height="14" fill="' + F2 + '"/><rect x="116" y="34" width="16" height="12" fill="' + F2 + '"/></g><path d="M80 54 66 78h28z" fill="' + F1 + '"/>'),
+      wrap('<path d="M26 22h108v50H26z"/><path d="M26 40h-6M26 56h-6M20 40v16"/><path d="M52 22v0" /><path d="M54 22l5-8 8 16 8-16 8 16 5-8" stroke="' + S2 + '" transform="translate(0 -2)"/><circle cx="108" cy="47" r="9" fill="' + F1 + '"/><path d="M104 51l8-8"/>'),
+      wrap('<rect x="8" y="58" width="22" height="12" rx="2" fill="' + F1 + '"/><path d="M30 64h38L96 32 126 32 134 60" stroke="#a5f3fc" stroke-width="2.5"/><path d="M62 74l12-20M90 40l12-16M122 22l12 20" stroke="' + S2 + '" stroke-width="4"/><circle cx="140" cy="68" r="8" fill="' + F1 + '"/><path d="M104 12v14" stroke-dasharray="3 4" opacity=".0"/>'),
+      wrap('<rect x="52" y="8" width="56" height="70" rx="6" fill="' + F1 + '"/><circle cx="80" cy="30" r="14"/><path d="M80 30V20M80 30l7 4"/><path d="M80 48v18" stroke="' + S2 + '"/><circle cx="80" cy="68" r="5" fill="' + S2 + '"/>'),
+      wrap('<path d="M14 24 78 48v8H14z" fill="' + F1 + '"/><path d="M78 48h26" /><path d="M32 30c26 -8 62 -4 84 20s20 20 20 20" stroke="' + S2 + '" stroke-dasharray="3 5"/><circle cx="36" cy="26" r="6" fill="' + S2 + '"/><path d="M122 74h30M124 56v18h26V56" fill="' + F1 + '"/>'),
+      wrap('<rect x="24" y="48" width="40" height="22" rx="3" fill="' + F1 + '"/><rect x="92" y="48" width="44" height="22" rx="3" fill="' + F2 + '"/><circle cx="34" cy="74" r="4"/><circle cx="54" cy="74" r="4"/><circle cx="102" cy="74" r="4"/><circle cx="126" cy="74" r="4"/><path d="M28 30h30M50 24l8 6-8 6M132 30h-30M110 24l-8 6 8 6" stroke="' + S2 + '"/>'),
+      wrap('<rect x="48" y="22" width="64" height="50" rx="3" fill="' + F1 + '"/><path d="M60 30v34M100 30v34"/><path d="M34 34h14M34 42h14M34 50h14M34 58h14M112 38h14M112 46h14M112 54h14" stroke="' + S2 + '" stroke-width="3"/><path d="M6 46H34M126 46h28"/>'),
+      wrap('<rect x="30" y="34" width="80" height="22" rx="11" fill="' + F1 + '"/><path d="M110 45h22l8 8"/><path d="M8 20v0" /><path d="M42 18c6 12 24 24 70 30" stroke="' + S2 + '" stroke-dasharray="2 4"/><circle cx="126" cy="26" r="2" fill="' + S2 + '"/><circle cx="140" cy="38" r="2" fill="' + S2 + '"/><circle cx="110" cy="20" r="2" fill="' + S2 + '"/>'),
+      wrap('<rect x="44" y="12" width="72" height="62" rx="8" fill="' + F1 + '"/><circle cx="80" cy="43" r="17"/><path d="M80 43V31M80 43l9 6" stroke="' + S2 + '"/><path d="M118 36v14" stroke-width="4"/>')
+    ];
+  })();
+
+  var TOPICS = ['Hebelgesetz', 'Ohmsches Gesetz', 'Reflexion', 'Periodendauer', 'Energie, Wurf', 'Impulserhaltung', 'Transformator', 'Halbwertszeit', 'Finale'];
+  var LVL = [2, 3, 5, 3, 4, 3, 3, 4, 1];
+  var NAMES = ['Schreibtisch', 'Schaltschrank', 'Laserkammer', 'Standuhr', 'Kugelbahn', 'Stoßbahn', 'Trafoschrank', 'Zählrohr', 'Tresorraum'];
+  var HCOST = [30, 60, 120];
+  var PEN = { seesaw: 45, amp: 45, laser: 30, pend: 45, safe: 60, aid: 90, ball: 45, push: 45, trafo: 45, decay: 45 };
+  var NS = 'http://www.w3.org/2000/svg';
+
+  function fresh() {
+    return { started: false, start: 0, end: 0, pen: 0, digits: [null, null, null, null, null, null, null, null], hintN: [0, 0, 0, 0, 0, 0, 0, 0],
+      aid: [false, false, false, false, false, false, false, false], dec: { d1: null, d2: null, d3: null }, fl: { talk: false, deal: -1 },
+      log: [], ev: {}, done: false };
+  }
+  var S = fresh();
+  var current = 0;
+
+  var HINTS = [
+    ['Das Hebelgesetz vergleicht Drehmomente: Masse mal Abstand zum Drehpunkt. Auch der Balken selbst dreht mit, denn sein Gewicht wirkt an seinem Schwerpunkt.',
+     'Links: 2 · 30 + 4 · 15 + 1,5 · 40 = 180 kg·cm, dazu der Balken mit 6 kg · 10 cm = 60 kg·cm. Rechts stehen schon 4 · 20 + 3 · 30 = 170 kg·cm.',
+     'Links sind es 240 kg·cm, rechts fehlen noch 70 kg·cm. Das 5-kg-Gewicht muss also 70 geteilt durch 5 = 14 Zentimeter vom Drehpunkt entfernt hängen.'],
+    ['R₃ liegt in Reihe, danach folgen zwei parallele Zweige. Im ersten Zweig sind R₁ und R₄ in Reihe. Rechnet von innen nach außen: erst die Reihenschaltung im Zweig, dann die Parallelschaltung, dann R₃.',
+     'Zweig 1: R₁ + R₄ = 12 Ω. Parallel zu R₂ = 6 Ω ergibt R = 12 · 6 / (12 + 6) = 4 Ω. Dazu kommt R₃ = 2 Ω in Reihe, also insgesamt 6 Ω. Daraus folgt der Gesamtstrom I = 36 V / 6 Ω.',
+     'Der Gesamtstrom ist 6 A. Am Vorwiderstand fallen 12 V ab, an der Parallelschaltung bleiben 24 V. Im Zweig mit R₁ und R₄ fließen 24 V / 12 Ω = 2 A. An R₁ liegen 2 A · 8 Ω = 16 V.'],
+    ['Der Strahl muss erst schräg nach oben, dann waagrecht nach rechts, dann schräg nach unten und zuletzt senkrecht nach unten laufen.',
+     'Ein Spiegel lenkt den Strahl um das Doppelte des Winkels ab, den er mit dem Strahl bildet. Die Richtung ändert sich der Reihe nach um 60° nach oben, 60° zurück, 30° nach unten und 60° nach unten.',
+     'Spiegel 1: 150°, Spiegel 2: 150°, Spiegel 3: 15°, Spiegel 4: 60°.'],
+    ['Die Periodendauer hängt von Länge und Fallbeschleunigung ab: T = 2π · √(L / g). Ist die Anlage wirklich auf der Erde? Messt das Vergleichspendel mit der Stoppuhr und überlegt, welche Periodendauer 12 Schwingungen in 60 s bedeuten.',
+     'Messt zehn Schwingungen des 1-m-Pendels und teilt die Zeit durch 10. Mit T = 2π · √(L / g) folgt g = 4π² · L / T². 12 Schwingungen in 60 s bedeuten T = 60 s / 12 = 5 s. Danach rechnet ihr die gesuchte Länge aus.',
+     'Das Vergleichspendel braucht etwa 3,26 s, also ist g ≈ 3,71 m/s², der Wert auf dem Mars. Für T = 5 s gilt L = g · T² / (4π²) ≈ 2,35 m.'],
+    ['Zwei Teile: Auf der Rampe wird Lageenergie zu Bewegungsenergie, danach fliegt die Kugel waagrecht. Beginnt hinten: Wie lange fällt sie, und mit welcher Geschwindigkeit muss sie den Becher treffen?',
+     'Fallzeit t = √(2 · 1,25 m / 9,81 m/s²) ≈ 0,50 s. Für 1,00 m braucht die Kugel v ≈ 2,0 m/s. Daraus folgt die Bewegungsenergie pro Masse: ½ · v² ≈ 2,0 J/kg.',
+     '80 % der Lageenergie werden zu Bewegungsenergie: 0,8 · g · h = ½ · v². Mit v ≈ 1,98 m/s folgt h ≈ 0,25 m.'],
+    ['Rechnet mit Vorzeichen: Nach rechts ist positiv, nach links negativ. Der Gesamtimpuls vor dem Stoß ist gleich dem Gesamtimpuls danach.',
+     'Vorher: 6 kg · 3 m/s + m · (−3 m/s). Nachher: (6 kg + m) · 1 m/s. Setzt beide gleich und löst nach m auf.',
+     'Es folgt m = 3 kg. Energie vorher: ½ · 6 · 3² + ½ · 3 · 3² = 40,5 J. Nachher: ½ · 9 · 1² = 4,5 J. Die Differenz von 36 J wird zu Wärme.'],
+    ['Beim idealen Transformator verhalten sich die Spannungen wie die Windungszahlen. Die Leistung bleibt gleich.',
+     'U₂ = U₁ · N₂ / N₁ = 240 V · 50 / 1000 = 12 V. Die Leistung sekundär ist P = U₂ · I₂ = 12 V · 2,0 A.',
+     'P = 24 W gilt auch primär. Daraus folgt I₁ = P / U₁ = 24 W / 240 V = 0,1 A.'],
+    ['Zieht zuerst den Nulleffekt von beiden Messwerten ab, denn er gehört nicht zur Probe.',
+     'Probe allein: 800 und 100 Imp/min. Das ist ein Faktor 8 in 12 min, also drei Halbierungen. Eine Halbwertszeit dauert 12 min / 3 = 4 min.',
+     'Von 800 auf 25 Imp/min ist ein Faktor 32, das sind fünf Halbierungen. Fünf mal 4 min ergeben 20 min.']
+  ];
+  var BEATS = [
+    'Die Schublade gleitet auf. Darin liegt ein Schlüssel mit der Gravur 4 und ein Zettel in Newtons Handschrift: „Acht Experimente, acht Ziffern. Vertraut nur dem, was ihr messen könnt.“',
+    'Der Schaltschrank klickt, und ein Fach fällt auf. Darin liegt ein Foto: Dr. Newton vor dem Tresor, und er lächelt. Das sieht nicht nach einer Entführung aus. Auf der Rückseite steht eine 7.',
+    'Der Sensor leuchtet grün. Im Kästchen steckt ein Tonband und ein Zettel mit einer 1. Newtons Stimme sagt: „Prisma, wenn sie das Licht lenken können, sind sie bereit. Hilf ihnen, aber verrate nichts.“ Draußen fällt die Hauptsicherung.',
+    'Die Standuhr gongt dreimal. Im Sockel öffnet sich eine Klappe, darin liegt eine 9. Im Flur rüttelt jemand an einer Tür.',
+    'Die Kugel fällt klirrend in den Becher. Der Boden klappt auf, darin liegt eine 3 und ein Zettel: „Energie geht nie verloren, sie wechselt nur die Form.“ Im Treppenhaus knallt eine Tür.',
+    'Die Wagen rasten ein und rollen aus. Im Puffer steckt ein Röhrchen mit einer 8. Newtons Handschrift: „Beim Stoß bleibt der Impuls erhalten, die Ruhe leider nicht.“ Kessler flucht auf dem Flur.',
+    'Das Brummen des Trafos verstummt. Hinter der Spule hängt ein Schlüsselanhänger mit einer 2. Auf der Rückseite steht: „Prisma weiß mehr, als sie sagt.“',
+    'Das Zählrohr verstummt. Im Bleibehälter liegt eine Karte mit einer 5 und dem Satz: „Jedes Ende hat eine Halbwertszeit.“ Aus der Dunkelheit hört ihr Schritte.'
+  ];
+  var AIDS = [
+    { n: 'Wasserwaage', d: 'Zeigt die Neigung der Waage sofort an.' },
+    { n: 'Multimeter', d: 'Misst den Spannungsabfall am Vorwiderstand.' },
+    { n: 'Winkelmesser', d: 'Zeigt nach jedem Test die Winkel an den Spiegeln.' },
+    { n: 'Formelblatt', d: 'Zeigt die Formel für die Periodendauer.' },
+    { n: 'Maßband', d: 'Zeigt nach jedem Wurf die Auftreffstelle der Kugel genau an.' },
+    { n: 'Impulsmesser', d: 'Zeigt den Gesamtimpuls der beiden Wagen.' },
+    { n: 'Formelblatt', d: 'Zeigt die Formeln für den idealen Transformator.' },
+    { n: 'Messreihe', d: 'Zeigt zwei weitere Messwerte bei 4 und 8 Minuten.' }
+  ];
+
+  function $(s) { return document.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || !o.digits) return;
+      var f = fresh();
+      for (var k in f) if (o[k] !== undefined) f[k] = o[k];
+      S = f;
+    } catch (e) {}
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fmt(sec) { sec = Math.max(0, Math.floor(sec)); return pad(Math.floor(sec / 60)) + ':' + pad(sec % 60); }
+  function fmtShort(sec) { sec = Math.abs(Math.round(sec)); return Math.floor(sec / 60) + ':' + pad(sec % 60); }
+  function leftSeconds() { return TOTAL - (Date.now() - S.start) / 1000 - S.pen; }
+  function digitsCount() { return S.digits.filter(function (d) { return d !== null; }).length; }
+  function setMsg(i, text, kind) {
+    var el = $('#msg' + i);
+    el.textContent = text;
+    el.className = 'msg' + (kind ? ' ' + kind : '');
+  }
+
+  /* Zeit als Währung */
+  var penTimer = 0;
+  function applyPenalty(sec) {
+    S.pen += sec; save();
+    var p = $('#pen');
+    p.textContent = (sec > 0 ? '−' : '+') + fmtShort(sec);
+    p.className = 'pen ' + (sec > 0 ? 'neg' : 'pos');
+    clearTimeout(penTimer);
+    penTimer = setTimeout(function () { p.textContent = ''; }, 2500);
+    tick();
+  }
+
+  /* HUD */
+  function renderSlots() {
+    $('#slots').innerHTML = S.digits.map(function (d) {
+      return '<div class="slot' + (d !== null ? ' on' : '') + '">' + (d !== null ? d : '·') + '</div>';
+    }).join('');
+  }
+  function tick() {
+    if (!S.started) return;
+    renderStatus();
+    var el = $('#timer'), val = $('#timerVal'), lab = $('#timerLabel');
+    if (S.done) {
+      lab.textContent = 'Geschafft in';
+      val.textContent = fmt((S.end - S.start) / 1000 + S.pen);
+      el.className = 'timer';
+      return;
+    }
+    var left = leftSeconds();
+    checkEvents(left);
+    renderDecision();
+    if (left <= 0) {
+      lab.textContent = 'Nach Mitternacht';
+      val.textContent = '+' + fmt(-left);
+      el.className = 'timer over';
+    } else {
+      lab.textContent = 'Bis Mitternacht';
+      val.textContent = fmt(left);
+      el.className = 'timer' + (left < 300 ? ' warn' : '');
+    }
+  }
+  setInterval(tick, 500);
+
+  /* Orte */
+  function renderTabs() {
+    var all = digitsCount() === 8;
+    $('#tabs').innerHTML = NAMES.map(function (n, i) {
+      var solved = i < 8 ? S.digits[i] !== null : S.done;
+      var lv = ''; for (var k = 0; k < 5; k++) lv += '<i' + (k < LVL[i] ? ' class="on"' : '') + '></i>';
+      return '<button type="button" class="tab' + (solved ? ' solved' : '') + '" data-i="' + i + '"' +
+        (i === current ? ' aria-current="true"' : '') + '><div class="art">' + ART[i] + '</div><div class="tb"><small>' + (i === 8 ? 'FINALE' : 'RAUM ' + ('0' + (i + 1)).slice(-2)) + '</small><b>' + n + '</b><em>' + TOPICS[i] + '</em><div class="lvl" aria-label="Schwierigkeit ' + LVL[i] + ' von 5">' + lv + '</div>' +
+        '<span>' + (solved ? '✓ gelöst' : (i === 8 ? (all ? 'bereit' : 'verschlossen') : 'offen')) + '</span></div></button>';
+    }).join('');
+    $$('.panel[data-st]').forEach(function (p) { var k = +p.getAttribute('data-st'); p.classList.toggle('solved', k < 8 ? S.digits[k] !== null : !!S.done); });
+    renderStatus();
+  }
+  function renderStatus() {
+    if (!$('#sbBar')) return;
+    var n = digitsCount(), pct = 100, mid = 'Protokoll aktiv';
+    if (S.started && !S.done) { var lf = leftSeconds(); pct = Math.max(0, Math.min(100, Math.round(lf / TOTAL * 100))); if (lf <= 0) mid = 'Mitternacht überschritten'; }
+    if (S.done) { mid = 'Mission beendet'; }
+    $('#sbBar').style.width = pct + '%'; $('#sbBar').className = pct < 25 ? 'low' : '';
+    $('#sbPct').textContent = pct + '%'; $('#sbSolved').textContent = n + ' / 8'; $('#sbMid').textContent = mid;
+  }
+  $('#tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.tab');
+    if (b) showStation(+b.getAttribute('data-i'));
+  });
+  function showStation(i, noscroll) {
+    current = i;
+    $$('.panel[data-st]').forEach(function (p) { p.hidden = false; });
+    renderTabs();
+    startPend(); updateMissing();
+    renderChips();
+    if (noscroll) { window.scrollTo(0, 0); return; }
+    var pn = $('.panel[data-st="' + i + '"]');
+    if (pn) pn.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* Gemeinsame Bausteine pro Ort: Lösung und Hinweise */
+  [0, 1, 2, 3, 4, 5, 6, 7].forEach(function (i) {
+    $('.panel[data-st="' + i + '"]').insertAdjacentHTML('beforeend',
+      '<div class="reveal" id="rev' + i + '" hidden><div class="digit" id="revD' + i + '"></div><p id="revT' + i + '"></p></div>' +
+      '<div class="hints"><button class="btn ghost small" id="hintBtn' + i + '" type="button"></button><ol id="hintList' + i + '"></ol></div>');
+    $('#hintBtn' + i).addEventListener('click', function () {
+      if (S.hintN[i] >= 3) return;
+      var c = HCOST[S.hintN[i]];
+      S.hintN[i]++;
+      if (c) applyPenalty(c); else save();
+      renderHints(i);
+    });
+  });
+  function renderHints(i) {
+    var n = S.hintN[i];
+    $('#hintList' + i).innerHTML = HINTS[i].slice(0, n).map(function (h) { return '<li>' + h + '</li>'; }).join('');
+    var b = $('#hintBtn' + i);
+    b.textContent = n >= 3 ? 'Alle Hinweise angezeigt' : 'Hinweis ' + (n + 1) + ' anzeigen (' + (HCOST[n] ? '−' + fmtShort(HCOST[n]) : 'kostenlos') + ')';
+    b.disabled = n >= 3;
+  }
+  function updateReveals() {
+    for (var i = 0; i < 8; i++) {
+      var has = S.digits[i] !== null;
+      $('#rev' + i).hidden = !has;
+      if (has) {
+        $('#revD' + i).textContent = S.digits[i];
+        $('#revT' + i).textContent = S.fl.deal === i ? 'Diese Ziffer hat euch Kessler genannt. Dafür schuldet ihr ihm einen Gefallen.' : BEATS[i];
+      }
+    }
+    renderSlots();
+    renderTabs();
+    updateMissing();
+  }
+  function solve(i, viaDeal) {
+    if (S.digits[i] !== null) { updateReveals(); return; }
+    S.digits[i] = CODE[i];
+    S.log.push({ who: viaDeal ? 'KESSLER' : 'PRISMA', text: viaDeal
+      ? 'Die Ziffer für Ort ' + (i + 1) + ' lautet ' + CODE[i] + '. Wir sehen uns nach Mitternacht.'
+      : BEATS[i] });
+    if (digitsCount() === 8) S.log.push({ who: 'PRISMA', text: 'Alle acht Ziffern sind gefunden. Zum Tresorraum, schnell!' });
+    save(); renderRadio(); updateReveals(); renderDecision();
+  }
+
+  /* Hilfsmittel */
+  function renderAid(i) {
+    var el = $('#aid' + i);
+    if (S.aid[i]) {
+      el.className = 'aid on';
+      el.innerHTML = '<span><b>Im Einsatz: ' + AIDS[i].n + '</b>' + AIDS[i].d + '</span>';
+    } else {
+      el.className = 'aid';
+      el.innerHTML = '<span><b>Hilfsmittel: ' + AIDS[i].n + '.</b> ' + AIDS[i].d + '</span>' +
+        '<button class="btn ghost small" type="button" data-aid="' + i + '">Nutzen (−' + fmtShort(PEN.aid) + ')</button>';
+    }
+    if (i === 0) updateSeesaw();
+    if (i === 1) $('#mm').hidden = !S.aid[1];
+    if (i === 2) renderAngles();
+    if (i === 3) $('#formula').hidden = !S.aid[3];
+    if (i === 5) $('#impInfo').hidden = !S.aid[5];
+    if (i === 6) $('#trafoInfo').hidden = !S.aid[6];
+    if (i === 7) { $('#series').hidden = !S.aid[7]; $('#extraPts').hidden = !S.aid[7]; }
+  }
+  $('#game').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-aid]');
+    if (!b) return;
+    var i = +b.getAttribute('data-aid');
+    if (S.aid[i]) return;
+    S.aid[i] = true;
+    applyPenalty(PEN.aid);
+    renderAid(i);
+  });
+
+  /* Ort 1: Balkenwaage */
+  var wMove = null, tempTilt = null, tiltTimer = 0;
+  (function buildSeesaw() {
+    var ticks = '';
+    for (var k = -5; k <= 5; k++) {
+      var tx = 300 + 50 * k;
+      ticks += '<line x1="' + tx + '" y1="176" x2="' + tx + '" y2="183" class="s-line" stroke-width="1.5"/>' +
+        '<text class="s-muted" x="' + tx + '" y="197" text-anchor="middle">' + Math.abs(k) * 10 + '</text>';
+    }
+    ticks += '<circle cx="250" cy="170" r="6" fill="var(--bad)" stroke="var(--ink)" stroke-width="1.5"/>' +
+      '<text class="s-muted" x="262" y="218" text-anchor="end">Balken 6 kg</text>';
+    $('#ticks').innerHTML = ticks;
+    function mk(kg, x) {
+      var w = Math.max(40, 26 + kg * 3), h = 20 + kg * 5;
+      var g = document.createElementNS(NS, 'g');
+      g.setAttribute('transform', 'translate(' + x + ',0)');
+      var r = document.createElementNS(NS, 'rect');
+      r.setAttribute('class', 'weight'); r.setAttribute('x', -w / 2); r.setAttribute('y', 164 - h);
+      r.setAttribute('width', w); r.setAttribute('height', h);
+      var t = document.createElementNS(NS, 'text');
+      t.setAttribute('class', 'weight-text'); t.setAttribute('x', 0); t.setAttribute('y', 164 - h / 2 + 4);
+      t.textContent = String(kg).replace('.', ',') + ' kg';
+      g.appendChild(r); g.appendChild(t);
+      $('#beam').appendChild(g);
+      return g;
+    }
+    mk(1.5, 300 - 5 * 40); mk(2, 300 - 5 * 30); mk(4, 300 - 5 * 15); mk(4, 300 + 5 * 20); mk(3, 300 + 5 * 30);
+    wMove = mk(5, 300 + 5 * 40);
+  })();
+  function seesawAngle(v) {
+    var diff = (170 + 5 * v) - 240;
+    return Math.max(-14, Math.min(14, diff * 0.3));
+  }
+  function updateSeesaw() {
+    var v = +$('#slideX').value;
+    $('#slideOut').textContent = v + ' cm';
+    wMove.setAttribute('transform', 'translate(' + (300 + 5 * v) + ',0)');
+    var a = S.aid[0] ? seesawAngle(v) : (tempTilt !== null ? tempTilt : 0);
+    $('#beam').setAttribute('transform', 'rotate(' + a + ' 300 170)');
+  }
+  $('#slideX').addEventListener('input', function () { tempTilt = null; updateSeesaw(); });
+  $('#seesawBtn').addEventListener('click', function () {
+    var v = +$('#slideX').value;
+    if (v === 14) { setMsg(0, 'Die Waage steht im Gleichgewicht.', 'ok'); solve(0); return; }
+    var a = seesawAngle(v);
+    applyPenalty(PEN.seesaw);
+    setMsg(0, 'Die Waage kippt nach ' + (a > 0 ? 'rechts' : 'links') + '. Das war ein Fehlversuch (−' + fmtShort(PEN.seesaw) + ').', 'bad');
+    tempTilt = a; updateSeesaw();
+    clearTimeout(tiltTimer);
+    tiltTimer = setTimeout(function () { tempTilt = null; updateSeesaw(); }, 2500);
+  });
+
+  /* Ort 2: Schaltschrank */
+  $('#ampBtn').addEventListener('click', function () {
+    var raw = $('#amp').value.replace(',', '.').replace(/[^0-9.\-]/g, '');
+    var v = parseFloat(raw);
+    if (isNaN(v)) { setMsg(1, 'Gebt eine Zahl ein, zum Beispiel 12.', 'bad'); return; }
+    if (Math.abs(v - 16) < 0.01) { setMsg(1, 'Richtig: 16 V an R₁.', 'ok'); solve(1); return; }
+    var m;
+    if (Math.abs(v - 24) < 0.01) m = 'Das ist die Spannung an der ganzen Parallelschaltung. In diesem Zweig teilt sie sich auf R₁ und R₄ auf.';
+    else if (Math.abs(v - 36) < 0.01) m = 'Das ist die Spannung der Batterie. Ein Teil fällt schon am Vorwiderstand ab.';
+    else if (Math.abs(v - 12) < 0.01) m = 'Das ist die Spannung am Vorwiderstand R₃.';
+    else if (Math.abs(v - 8) < 0.01) m = 'Das ist die Spannung an R₄. Gesucht ist die Spannung an R₁.';
+    else if (Math.abs(v - 32) < 0.01) m = 'Das wäre 8 Ω mal 4 A. Die 4 A fließen im Zweig mit R₂, nicht im Zweig mit R₁.';
+    else if (Math.abs(v - 2) < 0.01) m = 'Das ist der Strom in diesem Zweig. Gesucht ist die Spannung an R₁ in Volt.';
+    else m = 'Das Schloss bleibt zu.';
+    applyPenalty(PEN.amp);
+    setMsg(1, m + ' (−' + fmtShort(PEN.amp) + ')', 'bad');
+  });
+  $('#amp').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#ampBtn').click(); });
+
+  /* Ort 3: Laser */
+  var MIR = [{ x: 200, y: 300 }, { x: 300, y: 126.8 }, { x: 400, y: 126.8 }, { x: 540, y: 207.6 }];
+  var ang = [90, 45, 120, 0], lastTrace = null;
+  var HALF = 42, SENS = { x: 540, y: 300, r: 20 }, LASER = { x: 62, y: 300 };
+  var mirrorEls = [];
+  MIR.forEach(function (m, i) {
+    var g = document.createElementNS(NS, 'g');
+    g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', 'Spiegel ' + (i + 1) + ' drehen');
+    var hit = document.createElementNS(NS, 'line'); hit.setAttribute('class', 'mirror-hit');
+    var ln = document.createElementNS(NS, 'line'); ln.setAttribute('class', 'mirror');
+    var tx = document.createElementNS(NS, 'text'); tx.setAttribute('class', 's-text');
+    tx.setAttribute('x', m.x + 22); tx.setAttribute('y', m.y - 20); tx.textContent = 'S' + (i + 1);
+    g.appendChild(hit); g.appendChild(ln); g.appendChild(tx);
+    g.addEventListener('click', function () { rotate(i, 15); });
+    g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rotate(i, 15); } });
+    $('#mirrors').appendChild(g);
+    mirrorEls.push({ hit: hit, ln: ln });
+  });
+  $('#mctl').innerHTML = MIR.map(function (m, i) {
+    return '<div class="mctl"><b>Spiegel ' + (i + 1) + '</b>' +
+      '<button class="btn ghost small" type="button" data-m="' + i + '" data-d="-15" aria-label="Spiegel ' + (i + 1) + ' um 15 Grad zurück">−15°</button>' +
+      '<span class="ang" id="ang' + i + '"></span>' +
+      '<button class="btn ghost small" type="button" data-m="' + i + '" data-d="15" aria-label="Spiegel ' + (i + 1) + ' um 15 Grad weiter">+15°</button></div>';
+  }).join('');
+  $('#mctl').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-m]');
+    if (b) rotate(+b.getAttribute('data-m'), +b.getAttribute('data-d'));
+  });
+  function rotate(i, d) {
+    ang[i] = ((ang[i] + d) % 180 + 180) % 180;
+    lastTrace = null;
+    $('#ray').setAttribute('points', '');
+    renderLaser(); renderAngles();
+  }
+  function trace() {
+    var P = { x: LASER.x, y: LASER.y }, d = { x: 1, y: 0 }, pts = [P], hit = false, last = -1, hits = [];
+    for (var b = 0; b < 8; b++) {
+      var bestT = Infinity, bi = -1;
+      for (var i = 0; i < MIR.length; i++) {
+        if (i === last) continue;
+        var th = ang[i] * Math.PI / 180, mx = Math.cos(th), my = Math.sin(th);
+        var cx = MIR[i].x - P.x, cy = MIR[i].y - P.y;
+        var den = d.x * my - d.y * mx;
+        if (Math.abs(den) < 1e-9) continue;
+        var t = (cx * my - cy * mx) / den, s = (cx * d.y - cy * d.x) / den;
+        if (t > 1e-6 && Math.abs(s) <= HALF && t < bestT) { bestT = t; bi = i; }
+      }
+      var fx = P.x - SENS.x, fy = P.y - SENS.y;
+      var bq = fx * d.x + fy * d.y, cq = fx * fx + fy * fy - SENS.r * SENS.r, disc = bq * bq - cq, ts = Infinity;
+      if (disc >= 0) { var t1 = -bq - Math.sqrt(disc); if (t1 > 0) ts = t1; }
+      var tw = Infinity;
+      if (Math.abs(d.x) > 1e-9) { var tt = (490 - P.x) / d.x, wy = P.y + d.y * tt; if (tt > 1e-6 && wy >= 235 && wy <= 360) tw = tt; }
+      if (tw < bestT && tw < ts) { pts.push({ x: P.x + d.x * tw, y: P.y + d.y * tw }); break; }
+      if (ts < bestT) { pts.push({ x: P.x + d.x * ts, y: P.y + d.y * ts }); hit = true; break; }
+      if (bi < 0) { pts.push({ x: P.x + d.x * 1500, y: P.y + d.y * 1500 }); break; }
+      P = { x: P.x + d.x * bestT, y: P.y + d.y * bestT };
+      pts.push(P);
+      var th2 = ang[bi] * Math.PI / 180, mx2 = Math.cos(th2), my2 = Math.sin(th2);
+      var dot = d.x * mx2 + d.y * my2;
+      var graz = Math.acos(Math.min(1, Math.abs(dot))) * 180 / Math.PI;
+      hits.push({ m: bi, alpha: Math.round(90 - graz) });
+      d = { x: 2 * dot * mx2 - d.x, y: 2 * dot * my2 - d.y };
+      last = bi;
+    }
+    return { pts: pts, hit: hit, hits: hits };
+  }
+  function renderLaser() {
+    mirrorEls.forEach(function (el, i) {
+      var th = ang[i] * Math.PI / 180, dx = Math.cos(th) * HALF, dy = Math.sin(th) * HALF;
+      [el.hit, el.ln].forEach(function (l) {
+        l.setAttribute('x1', MIR[i].x - dx); l.setAttribute('y1', MIR[i].y - dy);
+        l.setAttribute('x2', MIR[i].x + dx); l.setAttribute('y2', MIR[i].y + dy);
+      });
+      $('#ang' + i).textContent = ang[i] + '°';
+    });
+    $('#sensor').setAttribute('class', 'sensor' + (S.digits[2] !== null ? ' lit' : ''));
+  }
+  function renderAngles() {
+    var el = $('#angles');
+    if (!S.aid[2] || !lastTrace) { el.hidden = true; return; }
+    el.hidden = false;
+    el.textContent = lastTrace.hits.length
+      ? 'Winkelmesser: ' + lastTrace.hits.map(function (h) { return 'Spiegel ' + (h.m + 1) + ': Einfallswinkel = Ausfallswinkel = ' + h.alpha + '° zum Lot'; }).join(' · ')
+      : 'Winkelmesser: Der Strahl hat keinen Spiegel getroffen.';
+  }
+  $('#testBtn').addEventListener('click', function () {
+    var r = trace();
+    lastTrace = r;
+    $('#ray').setAttribute('points', r.pts.map(function (p) { return p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' '));
+    renderAngles();
+    if (r.hit) { setMsg(2, 'Treffer: Der Sensor leuchtet.', 'ok'); solve(2); renderLaser(); }
+    else if (S.digits[2] !== null) { setMsg(2, 'Der Sensor ist schon freigeschaltet.', 'ok'); }
+    else { applyPenalty(PEN.laser); setMsg(2, 'Fehlschuss: Der Strahl verfehlt den Sensor. (−' + fmtShort(PEN.laser) + ')', 'bad'); }
+  });
+
+  /* Ort 4: Standuhr */
+  var G = 3.71, PXM = 100, REFX = 170, MYX = 430;
+  var swRef = null, swMine = null, boxRef, boxMine, lineMine, bobMine;
+  (function buildPend() {
+    function mk(x, px, mine) {
+      var sw = document.createElementNS(NS, 'g');
+      var line = document.createElementNS(NS, 'line');
+      line.setAttribute('class', 's-line'); line.setAttribute('stroke-width', '1.5');
+      line.setAttribute('x1', x); line.setAttribute('y1', 24); line.setAttribute('x2', x); line.setAttribute('y2', 24 + px);
+      var bob = document.createElementNS(NS, 'circle');
+      bob.setAttribute('class', 'pend-bob' + (mine ? ' mine' : '')); bob.setAttribute('cx', x); bob.setAttribute('cy', 24 + px); bob.setAttribute('r', 12);
+      sw.appendChild(line); sw.appendChild(bob);
+      $('#pendSvg').appendChild(sw);
+      return { sw: sw, line: line, bob: bob };
+    }
+    boxRef = mk(REFX, PXM * 1.0, false);
+    boxMine = mk(MYX, PXM * 0.8, true);
+  })();
+  function myL() { return +$('#slideL').value; }
+  function periodOf(L) { return 2 * Math.PI * Math.sqrt(L / G); }
+  function fmtL(L) { return L.toFixed(2).replace('.', ','); }
+  function updateLen() {
+    var L = myL(), px = PXM * L;
+    $('#lenOut').textContent = fmtL(L) + ' m';
+    $('#myLabel').textContent = 'Euer Pendel ' + fmtL(L) + ' m';
+    boxMine.line.setAttribute('y2', 24 + px);
+    boxMine.bob.setAttribute('cy', 24 + px);
+  }
+  $('#slideL').addEventListener('input', updateLen);
+  var rafId = 0, paused = false, lastT = 0, phRef = 0, phMine = 0;
+  function frame(now) {
+    var dt = Math.min(0.1, (now - lastT) / 1000);
+    lastT = now;
+    phRef += 2 * Math.PI * dt / periodOf(1.0);
+    phMine += 2 * Math.PI * dt / periodOf(myL());
+    boxRef.sw.setAttribute('transform', 'rotate(' + (14 * Math.cos(phRef)).toFixed(2) + ' ' + REFX + ' 24)');
+    boxMine.sw.setAttribute('transform', 'rotate(' + (14 * Math.cos(phMine)).toFixed(2) + ' ' + MYX + ' 24)');
+    rafId = requestAnimationFrame(frame);
+  }
+  function startPend() {
+    if (rafId || paused) return;
+    lastT = performance.now();
+    rafId = requestAnimationFrame(frame);
+  }
+  function stopPend() { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } }
+  $('#pendPause').addEventListener('click', function () {
+    paused = !paused;
+    this.textContent = paused ? 'Pendel starten' : 'Pendel anhalten';
+    if (paused) stopPend(); else startPend();
+  });
+  $('#pendBtn').addEventListener('click', function () {
+    var L = myL();
+    if (L >= 2.29 && L <= 2.41) { setMsg(3, 'Eingerastet: ' + fmtL(L) + ' m ergeben etwa 5 Sekunden, also 12 Schwingungen pro Minute.', 'ok'); solve(3); return; }
+    applyPenalty(PEN.pend);
+    setMsg(3, (L < 2.29 ? 'Zu kurz: Euer Pendel schwingt öfter als 12-mal pro Minute.' : 'Zu lang: Euer Pendel schwingt seltener als 12-mal pro Minute.') + ' (−' + fmtShort(PEN.pend) + ')', 'bad');
+  });
+  var swRun = false, swStart = 0, swAcc = 0, swTimer = 0;
+  function swShow() {
+    var ms = swAcc + (swRun ? performance.now() - swStart : 0);
+    $('#swDisplay').textContent = (ms / 1000).toFixed(2).replace('.', ',') + ' s';
+  }
+  $('#swToggle').addEventListener('click', function () {
+    if (!swRun) { swRun = true; swStart = performance.now(); this.textContent = 'Stopp'; swTimer = setInterval(swShow, 40); }
+    else { swAcc += performance.now() - swStart; swRun = false; this.textContent = 'Start'; clearInterval(swTimer); swShow(); }
+  });
+  $('#swReset').addEventListener('click', function () { swAcc = 0; swStart = performance.now(); swShow(); });
+
+  /* Hilfsfunktion: Zahl aus Eingabefeld (Komma erlaubt) */
+  function num(sel) { return parseFloat($(sel).value.replace(',', '.').replace(/[^0-9.\-]/g, '')); }
+  function fmtN(x, d) { return x.toFixed(d).replace('.', ','); }
+  ['#mB', '#eQ'].forEach(function (s) { $(s).addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#pushBtn').click(); }); });
+  ['#u2', '#i1'].forEach(function (s) { $(s).addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#trafoBtn').click(); }); });
+  $('#dt').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#decayBtn').click(); });
+
+  /* Ort 5: Kugelbahn */
+  var ballRaf = 0, ballBusy = false;
+  var ETA = 0.8, TABH = 1.25, BG = 9.81, BS = 110, BEDGE = 200, BTOP = 140;
+  function updateRamp() {
+    var h = +$('#slideH').value / 100;
+    $('#hOut').textContent = Math.round(h * 100) + ' cm';
+    $('#ramp').setAttribute('points', '50,' + (BTOP - h * BS) + ' 110,' + BTOP + ' ' + BEDGE + ',' + BTOP);
+    $('#ball').setAttribute('cx', 50);
+    $('#ball').setAttribute('cy', BTOP - h * BS - 6);
+    $('#landMark').setAttribute('visibility', 'hidden');
+  }
+  $('#slideH').addEventListener('input', function () { if (!ballBusy) updateRamp(); });
+  $('#ballBtn').addEventListener('click', function () {
+    if (ballBusy) return;
+    var h = +$('#slideH').value / 100;
+    var v = Math.sqrt(2 * BG * ETA * h), tF = Math.sqrt(2 * TABH / BG), landX = v * tF;
+    var y0 = BTOP - h * BS - 6, t0 = performance.now(), slow = 3;
+    ballBusy = true; $('#ballBtn').disabled = true;
+    $('#landMark').setAttribute('visibility', 'hidden');
+    function finish() {
+      $('#landMark').setAttribute('cx', BEDGE + landX * BS);
+      $('#landMark').setAttribute('visibility', 'visible');
+      ballBusy = false; $('#ballBtn').disabled = false;
+      var meas = S.aid[4] ? ' Aufprall bei ' + fmtN(landX, 2) + ' m.' : '';
+      if (Math.abs(landX - 1.0) <= 0.05) { setMsg(4, 'Treffer: Die Kugel fällt in den Becher.', 'ok'); solve(4); return; }
+      applyPenalty(PEN.ball);
+      setMsg(4, (landX < 1 ? 'Die Kugel landet vor dem Becher.' : 'Die Kugel landet hinter dem Becher.') + meas + ' (−' + fmtShort(PEN.ball) + ')', 'bad');
+    }
+    function frame(now) {
+      var e = (now - t0) / 1000, x, y, done = false;
+      if (e < 0.5) { var f = e / 0.5; x = 50 + (BEDGE - 50) * f; y = y0 + (BTOP - 6 - y0) * f; }
+      else { var t = Math.min((e - 0.5) / slow, tF); x = BEDGE + v * t * BS; y = BTOP - 6 + 0.5 * BG * t * t * BS; done = t >= tF; }
+      $('#ball').setAttribute('cx', x); $('#ball').setAttribute('cy', y);
+      if (done) finish(); else ballRaf = requestAnimationFrame(frame);
+    }
+    ballRaf = requestAnimationFrame(frame);
+  });
+
+  /* Ort 6: Stoßbahn */
+  $('#pushBtn').addEventListener('click', function () {
+    var m = num('#mB'), q = num('#eQ'), t;
+    if (isNaN(m) || isNaN(q)) { setMsg(5, 'Tragt beide Werte ein, Masse und Energie.', 'bad'); return; }
+    if (Math.abs(m - 3) < 1e-9 && Math.abs(q - 36) < 0.5) { setMsg(5, 'Richtig: 3 kg, und 36 J werden zu Wärme.', 'ok'); solve(5); return; }
+    if (Math.abs(m - 3) > 1e-9) {
+      if (Math.abs(m - 12) < 1e-9) t = 'Mit 12 kg hättet ihr Wagen B als ruhend angenommen. Er kommt aber entgegen, sein Impuls zeigt nach links.';
+      else if (Math.abs(m - 9) < 1e-9) t = 'Das ist die Gesamtmasse beider Wagen. Gesucht ist nur die Masse von B.';
+      else t = 'Die Masse von B stimmt noch nicht. Rechnet den Gesamtimpuls vor und nach dem Stoß aus und beachtet die Richtungen.';
+    } else {
+      if (Math.abs(q - 40.5) < 0.5) t = 'Das ist die gesamte Bewegungsenergie vor dem Stoß. Nach dem Stoß haben die Wagen noch Bewegungsenergie.';
+      else if (Math.abs(q - 4.5) < 0.5) t = 'Das ist die Energie nach dem Stoß. Gesucht ist, wie viel davon verloren geht.';
+      else t = 'Die Masse stimmt. Die Energie nicht: Vergleicht die Bewegungsenergie vor und nach dem Stoß.';
+    }
+    applyPenalty(PEN.push);
+    setMsg(5, t + ' (−' + fmtShort(PEN.push) + ')', 'bad');
+  });
+
+  /* Ort 7: Transformator */
+  $('#trafoBtn').addEventListener('click', function () {
+    var u = num('#u2'), i = num('#i1'), t;
+    if (isNaN(u) || isNaN(i)) { setMsg(6, 'Tragt beide Werte ein, Spannung und Stromstärke.', 'bad'); return; }
+    if (Math.abs(u - 12) < 0.05 && Math.abs(i - 0.1) < 0.005) { setMsg(6, 'Richtig: 12 V sekundär und 0,1 A primär.', 'ok'); solve(6); return; }
+    if (Math.abs(u - 12) >= 0.05) {
+      if (Math.abs(u - 4800) < 1) t = 'Ihr habt das Windungsverhältnis falsch herum angewendet. Bei weniger Windungen sekundär wird die Spannung kleiner.';
+      else t = 'Die Spannungen verhalten sich wie die Windungszahlen: U₁ : U₂ = N₁ : N₂.';
+    } else {
+      if (Math.abs(i - 2) < 0.05) t = 'Das ist die Stromstärke sekundär. Beim Transformator verhalten sich die Stromstärken umgekehrt zu den Spannungen.';
+      else if (Math.abs(i - 40) < 1) t = 'Der Strom ändert sich gegenläufig zur Spannung. Primär ist die Spannung höher, also muss der Strom kleiner sein.';
+      else if (Math.abs(i - 100) < 1) t = 'Das wären 100 mA. Gesucht ist die Angabe in Ampere.';
+      else t = 'Die Spannung stimmt. Beim idealen Trafo ist die Leistung primär und sekundär gleich: U₁ · I₁ = U₂ · I₂.';
+    }
+    applyPenalty(PEN.trafo);
+    setMsg(6, t + ' (−' + fmtShort(PEN.trafo) + ')', 'bad');
+  });
+
+  /* Ort 8: Zählrohr */
+  $('#decayBtn').addEventListener('click', function () {
+    var v = num('#dt'), t;
+    if (isNaN(v)) { setMsg(7, 'Gebt eine Zeit in Minuten ein.', 'bad'); return; }
+    if (Math.abs(v - 20) < 0.01) { setMsg(7, 'Richtig: Nach 20 Minuten.', 'ok'); solve(7); return; }
+    if (Math.abs(v - 4) < 0.01) t = 'Das ist die Halbwertszeit. Gesucht ist die Zeit, bis die Zählrate auf 25 Imp/min gefallen ist.';
+    else if (Math.abs(v - 12) < 0.01) t = 'Nach 12 Minuten waren es noch 100 Imp/min der Probe. Der Nulleffekt gehört nicht zur Probe.';
+    else if (Math.abs(v - 16) < 0.01) t = 'Nach 16 Minuten sind es erst 50 Imp/min. Es braucht noch eine Halbierung mehr.';
+    else if (Math.abs(v - 24) < 0.01) t = 'Nach 24 Minuten sind es nur noch 12,5 Imp/min, das ist schon weniger als 25.';
+    else t = 'Zieht zuerst den Nulleffekt ab. Bestimmt dann, wie oft sich die Zählrate in 12 Minuten halbiert hat.';
+    applyPenalty(PEN.decay);
+    setMsg(7, t + ' (−' + fmtShort(PEN.decay) + ')', 'bad');
+  });
+
+  /* Tresor */
+  var cIn = [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return $('#c' + i); });
+  cIn.forEach(function (el, i) {
+    el.addEventListener('input', function () {
+      el.value = el.value.replace(/[^0-9]/g, '').slice(0, 1);
+      if (el.value && i < 7) cIn[i + 1].focus();
+    });
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Backspace' && !el.value && i > 0) cIn[i - 1].focus();
+      if (e.key === 'Enter') $('#safeBtn').click();
+    });
+    el.addEventListener('focus', function () { el.select(); });
+  });
+  function updateMissing() {
+    var miss = [];
+    for (var i = 0; i < 8; i++) if (S.digits[i] === null) miss.push(i + 1);
+    var el = $('#msgMissing');
+    if (S.done) { el.textContent = ''; return; }
+    el.textContent = miss.length === 0 ? 'Alle acht Ziffern sind gefunden.' : 'Es fehlen noch die Ziffern von Ort ' + miss.join(', ') + '.';
+  }
+  var LETTER = '„Es gab nie ein verschollenes Ergebnis. Das Ergebnis seid ihr. Wer Kräfte ausgleicht, Ströme berechnet, Licht lenkt, Schwingungen misst, Energien bilanziert, Stöße auswertet, Spannungen wandelt und Zerfälle zählt, versteht die Welt ein Stück besser. Prisma und ich haben euch zugesehen. Willkommen im Team.“ Dr. Newton';
+  var END_CLEAN = 'Im Flur wird es still. Kessler ist verschwunden, die Sicherheitsleute haben ihn gestellt. Im Tresor liegt kein geheimes Ergebnis, nur ein Brief in Newtons Handschrift.';
+  var END_DEAL = 'Die Tür fliegt auf. Kessler steht im Raum und hält die Ziffer in der Hand, die er euch verkauft hat. Hinter ihm tritt Dr. Newton hervor und lächelt. „Kessler ist mein alter Kollege. Ich wollte wissen, ob ihr einem Gegner Türen öffnet. Ihr habt es getan, aber den Rest habt ihr selbst gelöst.“ Im Tresor liegt nur ein Brief.';
+  var EPI = [
+    'Ihr stellt die acht Experimente ins Netz. Bald lösen Klassen in anderen Städten dieselben Rätsel.',
+    'Dr. Newton gründet mit euch einen Forscherclub. Labor 7 öffnet ab jetzt jeden Montag.',
+    'Um 00:41 Uhr kommt die Pizza. PRISMA bekommt einen neuen Akku und hat den Rest der Nacht Redepause.'
+  ];
+  function renderEnding() {
+    var deal = S.fl.deal >= 0;
+    $('#noteBody').innerHTML = '<p>' + (deal ? END_DEAL : END_CLEAN) + '</p><p>' + LETTER + '</p>';
+    var dec = $('#noteDec');
+    if (!S.dec.d3) {
+      dec.hidden = false;
+      dec.innerHTML = '<p><b>Letzte Entscheidung: Was macht ihr mit Newtons Vermächtnis?</b></p><div class="opts">' +
+        ['Alle Experimente veröffentlichen', 'Das Labor zum Forscherclub machen', 'Erst mal Pizza bestellen'].map(function (l, i) {
+          return '<button class="opt" type="button" data-end="' + i + '">' + l + '</button>';
+        }).join('') + '</div>';
+      $('#rank').textContent = '';
+    } else {
+      dec.hidden = true;
+      var sec = Math.round((S.end - S.start) / 1000 + S.pen);
+      var rank = sec <= 2100 ? 'Meisterforscher: unter 35 Minuten.' : sec <= 2900 ? 'Laborprofis: unter 48 Minuten.' : sec <= 3600 ? 'Geschafft, bevor das Licht ausging.' : 'Das Licht war schon aus, aber ihr habt es geschafft.';
+      $('#rank').textContent = EPI[S.dec.d3 - 1] + ' ' + rank + (deal ? ' Kessler hat dafür eine Tür bekommen.' : ' Kessler ging leer aus.');
+    }
+  }
+  $('#noteDec').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-end]');
+    if (!b) return;
+    S.dec.d3 = +b.getAttribute('data-end') + 1;
+    save(); renderEnding();
+  });
+  function showNote() {
+    var sec = Math.round((S.end - S.start) / 1000 + S.pen);
+    var hints = S.hintN.reduce(function (a, b) { return a + b; }, 0);
+    var aids = S.aid.filter(Boolean).length;
+    $('#stats').innerHTML = '<span>Zeit: ' + fmt(sec) + '</span><span>Hinweise: ' + hints + '</span><span>Hilfsmittel: ' + aids + '</span>';
+    $('#note').hidden = false;
+    $('#safeBtn').disabled = true;
+    cIn.forEach(function (el, i) { el.value = CODE[i]; el.readOnly = true; });
+    renderEnding(); updateMissing(); applyDim(); tick(); renderTabs();
+  }
+  $('#safeBtn').addEventListener('click', function () {
+    var vals = cIn.map(function (el) { return el.value; });
+    if (vals.some(function (v) { return v === ''; })) { setMsg(8, 'Tragt alle acht Ziffern ein.', 'bad'); return; }
+    var right = 0;
+    vals.forEach(function (v, i) { if (+v === CODE[i]) right++; });
+    if (right === 8) {
+      S.done = true; S.end = Date.now(); save();
+      setMsg(8, 'Der Tresor springt auf.', 'ok');
+      showNote();
+    } else {
+      applyPenalty(PEN.safe);
+      setMsg(8, 'Alarm! ' + right + ' von 8 Ziffern stehen an der richtigen Stelle. (−' + fmtShort(PEN.safe) + ')', 'bad');
+      var box = $('#code');
+      box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+    }
+  });
+
+  /* Story: Funkverkehr und Stromausfall */
+  var EVENTS = [
+    { k: 'e1', at: 3300, who: 'PRISMA', t: 'Ich sehe ein Fahrzeug auf dem Parkplatz. Es gehört Kessler Dynamics. Beeilt euch.' },
+    { k: 'e2', at: 2500, who: 'PRISMA', t: 'Die Netzspannung fällt auf 70 Prozent. Die Lampen werden dunkler.', dim: 1, flick: true },
+    { k: 'e3', at: 1800, who: 'KESSLER', t: 'Ich weiß, dass ihr im Labor seid. Dr. Newtons Ergebnis gehört bald mir. Macht es euch nicht schwerer als nötig.' },
+    { k: 'e4', at: 900, who: 'PRISMA', t: 'Kessler steht im Flur und probiert Zugangskarten durch. Noch 15 Minuten bis zum Blackout.', dim: 2, flick: true },
+    { k: 'e5', at: 300, who: 'PRISMA', t: 'Notbeleuchtung aktiv. Noch fünf Minuten.', dim: 3, flick: true },
+    { k: 'e6', at: 0, who: 'PRISMA', t: 'Blackout. Der Notstrom hält den Tresor noch kurz offen für einen Versuch. Kessler hämmert an die Tür.', dim: 3, flick: true }
+  ];
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+  function renderRadio() {
+    var box = $('#radio'), l = S.log || [];
+    if (!l.length) { box.hidden = true; return; }
+    var last = l[l.length - 1];
+    box.hidden = false;
+    box.setAttribute('data-who', last.who);
+    $('#radioWho').textContent = last.who;
+    $('#radioText').textContent = last.text;
+    var older = l.slice(0, -1).reverse();
+    $('#radioHist').innerHTML = older.map(function (m) { return '<li><b>' + escapeHtml(m.who) + ':</b> ' + escapeHtml(m.text) + '</li>'; }).join('');
+    $('#radioMore').hidden = older.length === 0;
+  }
+  function applyDim() {
+    var lvl = 0;
+    EVENTS.forEach(function (e) { if (S.ev[e.k] && e.dim && e.dim > lvl) lvl = e.dim; });
+    document.body.setAttribute('data-dim', String(S.done ? 0 : lvl));
+  }
+  function flicker() {
+    var f = $('#flick');
+    f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  }
+  function checkEvents(left) {
+    var fired = [];
+    EVENTS.forEach(function (e) { if (left <= e.at && !S.ev[e.k]) { S.ev[e.k] = true; fired.push(e); } });
+    if (!fired.length) return;
+    fired.forEach(function (e) { S.log.push({ who: e.who, text: e.t }); });
+    save(); renderRadio(); applyDim();
+    if (fired.length < 3 && fired.some(function (e) { return e.flick; })) flicker();
+  }
+
+  /* Entscheidungen */
+  var shownDec = '';
+  function pendingDecision() {
+    var n = digitsCount();
+    if (!S.dec.d1 && n >= 1) return 'd1';
+    if (S.dec.d1 && !S.dec.d2 && n < 8 && (n >= 2 || leftSeconds() <= 1800)) return 'd2';
+    return null;
+  }
+  function decide(id, idx) {
+    if (id === 'd1') {
+      S.dec.d1 = idx + 1;
+      if (idx === 0) {
+        S.fl.talk = true;
+        S.log.push({ who: 'PRISMA', text: 'Ihr verwickelt Kessler in ein Gespräch über Hebel und Pendel. Er hält einen langen Vortrag. Das bringt euch eine Minute.' });
+        applyPenalty(-60);
+      } else {
+        S.log.push({ who: 'PRISMA', text: 'Ich schalte den Lautsprecher ab. Stille. Gut für die Konzentration.' });
+      }
+    } else if (id === 'd2') {
+      var open = [];
+      for (var i = 0; i < 8; i++) if (S.digits[i] === null) open.push(i);
+      if (idx < open.length) {
+        S.dec.d2 = 1; S.fl.deal = open[idx];
+        S.log.push({ who: 'PRISMA', text: 'Ihr habt Kessler einen Gefallen versprochen. Hoffentlich war das klug.' });
+        solve(open[idx], true);
+      } else {
+        S.dec.d2 = 2;
+        S.log.push({ who: 'PRISMA', text: 'Kessler flucht durch die Wand. Gute Entscheidung: Ihr löst es selbst.' });
+      }
+    }
+    save(); renderRadio(); shownDec = ''; renderDecision();
+  }
+  function renderDecision() {
+    var id = pendingDecision();
+    var key = (id || '') + ':' + S.digits.map(function (d) { return d === null ? 0 : 1; }).join('');
+    if (key === shownDec) return;
+    shownDec = key;
+    var box = $('#decision');
+    if (!id) { box.hidden = true; box.innerHTML = ''; return; }
+    var opts = [], text = '';
+    if (id === 'd1') {
+      text = 'Der Lautsprecher knackt. Kessler spricht: „Ich höre euch durch die Wand. Ihr seid ziemlich clever für Schüler. Reden wir?“';
+      opts = [
+        { l: 'Antworten und ihn aufhalten', n: 'Bringt euch eine Minute, aber Kessler wird neugierig.' },
+        { l: 'Den Funk abschalten', n: 'Ruhe zum Denken, sonst ändert sich nichts.' }
+      ];
+    } else {
+      text = 'Kessler flüstert: „Ich nenne euch eine Ziffer. Dafür öffnet ihr mir nach Mitternacht den Tresorraum. Ein fairer Tausch, oder?“';
+      for (var i = 0; i < 8; i++) {
+        if (S.digits[i] === null) opts.push({ l: 'Ziffer von Ort ' + (i + 1) + ' (' + NAMES[i] + ') annehmen', n: 'Spart die Zeit für das Rätsel, ändert aber das Ende der Geschichte.' });
+      }
+      opts.push({ l: 'Ablehnen', n: 'Ihr löst alles selbst und Kessler geht leer aus.' });
+    }
+    box.hidden = false;
+    box.innerHTML = '<div class="eyebrow">Entscheidung</div><p>' + escapeHtml(text) + '</p><div class="opts">' +
+      opts.map(function (o, i) { return '<button class="opt" type="button" data-dec="' + id + '" data-idx="' + i + '">' + escapeHtml(o.l) + '<small>' + escapeHtml(o.n) + '</small></button>'; }).join('') + '</div>';
+  }
+  $('#decision').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-dec]');
+    if (b) decide(b.getAttribute('data-dec'), +b.getAttribute('data-idx'));
+  });
+
+  /* PRISMA: Labor-KI */
+  var KB = [
+    { concept: 'Eine Waage ist im Gleichgewicht, wenn die Summe der Drehmomente links gleich der Summe rechts ist. Drehmoment = Masse mal Abstand zum Drehpunkt. Auch der Balken trägt ein Drehmoment bei, wenn sein Schwerpunkt nicht im Drehpunkt liegt.',
+      chips: [
+        { q: 'Was ist ein Drehmoment?', a: 'Ein Drehmoment sagt, wie stark etwas dreht. Es wächst mit der Masse und mit dem Abstand zum Drehpunkt. Ein schweres Gewicht nahe am Drehpunkt kann genauso viel drehen wie ein leichtes weit außen.' },
+        { q: 'Wie rechne ich mit mehreren Gewichten?', a: 'Rechnet für jedes Gewicht Masse mal Abstand und addiert getrennt links und rechts. Auch der Balken zählt mit: Sein Gewicht wirkt wie ein einzelnes Gewicht am Schwerpunkt, auf der Seite, auf der der Schwerpunkt liegt. Beide Summen müssen gleich sein.' },
+        { q: 'Warum kippt die Waage?', a: 'Die Seite mit dem größeren Drehmoment gewinnt und geht nach unten.' }
+      ] },
+    { concept: 'Bei einer gemischten Schaltung rechnet ihr von innen nach außen: erst die parallelen Widerstände durch einen ersetzen, dann den Reihenwiderstand addieren, dann Gesamtstrom und Spannungsabfälle bestimmen.',
+      chips: [
+        { q: 'Was ist eine Parallelschaltung?', a: 'Die Geräte hängen nebeneinander an derselben Batterie, wie die Sprossen einer Leiter. Der Strom teilt sich auf und fließt danach wieder zusammen.' },
+        { q: 'Wie ersetze ich parallele Widerstände?', a: 'Bei zwei Widerständen ist der Ersatzwiderstand R = R₁ · R₂ / (R₁ + R₂). Er ist immer kleiner als der kleinere der beiden.' },
+        { q: 'Wie komme ich zur Spannung an der Parallelschaltung?', a: 'Berechnet den Gesamtstrom aus Gesamtspannung und Gesamtwiderstand. Am Vorwiderstand fällt U = R · I ab. Den Rest der Spannung bekommt die Parallelschaltung, und an jedem parallelen Zweig liegt dieselbe Spannung.' },
+        { q: 'Wie rechne ich die Spannung an einem einzelnen Widerstand?', a: 'Erst den Strom in diesem Zweig bestimmen. Dann gilt für jeden Widerstand im Zweig U = R · I. Die Teilspannungen im Zweig ergeben zusammen die Spannung am Zweig.' },
+        { q: 'Warum nicht beide Widerstände addieren?', a: 'Das gilt nur bei einer Reihenschaltung. Bei parallelen Zweigen ist der Gesamtwiderstand kleiner als jeder einzelne.' }
+      ] },
+    { concept: 'Reflexionsgesetz: Einfallswinkel gleich Ausfallswinkel, beide zum Lot gemessen. Ein Spiegel lenkt den Strahl um das Doppelte des Winkels ab, den er mit dem Strahl bildet.',
+      chips: [
+        { q: 'Was ist das Lot?', a: 'Das Lot ist eine gedachte Linie, die senkrecht auf dem Spiegel steht. Von ihr aus misst man Einfalls- und Ausfallswinkel.' },
+        { q: 'Wie lenke ich den Strahl um 60° ab?', a: 'Der Strahl wird um das Doppelte des Winkels abgelenkt, den der Spiegel mit ihm bildet. Für 60° Ablenkung neigt ihr den Spiegel also um 30° gegen den Strahl.' },
+        { q: 'Wie gehe ich systematisch vor?', a: 'Verfolgt den Strahl Spiegel für Spiegel. Fragt bei jedem: In welche Richtung soll er danach laufen? Dann stellt ihr genau diesen Spiegel ein und testet.' }
+      ] },
+    { concept: 'Die Periodendauer T eines Fadenpendels hängt von der Länge L und der Fallbeschleunigung g ab: T = 2π · √(L / g). Vierfache Länge bedeutet doppelte Zeit, und kleineres g bedeutet längere Zeit.',
+      chips: [
+        { q: 'Was ist die Periodendauer?', a: 'Die Zeit, die das Pendel für einmal hin und zurück braucht, bis es wieder am Start in derselben Richtung ist.' },
+        { q: 'Wie finde ich g, wenn es nicht angegeben ist?', a: 'Messt die Periodendauer des Vergleichspendels mit der Stoppuhr, am besten zehn Schwingungen geteilt durch 10. Dann stellt ihr T = 2π · √(L / g) nach g um: g = 4π² · L / T².' },
+        { q: 'Wie komme ich auf die gesuchte Länge?', a: 'Stellt die Formel nach L um: L = g · T² / (4π²). Setzt das g aus eurer Messung und die gewünschte Periodendauer ein.' },
+        { q: 'Wie rechne ich 12 Schwingungen pro Minute um?', a: 'Die Periodendauer ist die Zeit für eine Schwingung: T = 60 s geteilt durch die Zahl der Schwingungen.' },
+        { q: 'Hängt T vom Gewicht ab?', a: 'Nein. Beim Fadenpendel zählt die Länge, nicht die Masse.' }
+      ] },
+    { concept: 'Energieerhaltung: Ein Körper, der die Höhe h herunterrollt, hat unten v = √(2·g·h) (ohne Reibung). Danach ist es ein waagrechter Wurf: Fallzeit t = √(2·H/g) aus der Tischhöhe H, Weite x = v·t.',
+      chips: [
+        { q: 'Wie komme ich von der Höhe auf die Geschwindigkeit?', a: 'Lageenergie wird zu Bewegungsenergie: m·g·h = ½·m·v². Die Masse kürzt sich, es bleibt v = √(2·g·h).' },
+        { q: 'Was ist ein waagrechter Wurf?', a: 'Waagrecht bleibt die Geschwindigkeit konstant, senkrecht fällt der Körper wie im freien Fall. Beide Bewegungen laufen unabhängig voneinander.' },
+        { q: 'Wie berechne ich die Weite?', a: 'Erst die Fallzeit aus der Tischhöhe: t = √(2·H/g). Dann x = v·t. Rückwärts stellt ihr nach v und danach nach h um.' },
+        { q: 'Warum gibt die Anzeige Reibung an?', a: 'Reibung kostet Energie. Rechnet zuerst ideal und vergleicht dann mit der Beobachtung.' }
+      ] },
+    { concept: 'Impulserhaltung: Vor und nach dem Stoß ist die Summe aller Impulse p = m·v gleich, wobei Richtungen Vorzeichen haben. Bewegungsenergie E = ½·m·v² bleibt nur beim elastischen Stoß erhalten.',
+      chips: [
+        { q: 'Was ist der Impuls?', a: 'p = m·v, Masse mal Geschwindigkeit. Er hat eine Richtung, also ein Vorzeichen.' },
+        { q: 'Wie stelle ich die Gleichung auf?', a: 'Impuls vorher gleich Impuls nachher: m₁·v₁ + m₂·v₂ = m₁·v₁′ + m₂·v₂′. Setzt Richtungen mit Vorzeichen ein.' },
+        { q: 'Wie komme ich zur verlorenen Energie?', a: 'Berechnet die Summe der Bewegungsenergien vor und nach dem Stoß. Die Differenz ist die Energie, die in Verformung und Wärme gegangen ist.' }
+      ] },
+    { concept: 'Transformator: U₁ : U₂ = N₁ : N₂. Ohne Verluste gilt U₁·I₁ = U₂·I₂, die Leistung bleibt gleich. Hohe Spannung bedeutet kleinen Strom.',
+      chips: [
+        { q: 'Wie hängen Spannung und Windungen zusammen?', a: 'Das Verhältnis der Spannungen gleicht dem Verhältnis der Windungszahlen: U₁/U₂ = N₁/N₂.' },
+        { q: 'Wie komme ich auf den Strom?', a: 'Die Leistung ist gleich: U₁·I₁ = U₂·I₂. Berechnet erst die Sekundärspannung, dann stellt ihr nach dem gesuchten Strom um.' },
+        { q: 'Warum Hochspannung bei Überlandleitungen?', a: 'Bei gleicher Leistung ist der Strom kleiner, und damit die Wärmeverluste in den Leitungen.' }
+      ] },
+    { concept: 'Halbwertszeit: Nach jeder Halbwertszeit ist die Hälfte der Kerne zerfallen. Vom gemessenen Wert zieht man zuerst den Nulleffekt ab.',
+      chips: [
+        { q: 'Was ist der Nulleffekt?', a: 'Strahlung aus der Umgebung, die das Zählrohr auch ohne Probe misst. Er wird von den Messwerten abgezogen.' },
+        { q: 'Wie lese ich die Halbwertszeit ab?', a: 'Sucht die Zeit, nach der der Wert (ohne Nulleffekt) auf die Hälfte gesunken ist.' },
+        { q: 'Wie rechne ich auf spätere Zeiten?', a: 'Pro Halbwertszeit halbiert sich der Wert. Zählt, wie viele Halbwertszeiten in die Zeitspanne passen.' }
+      ] },
+    { concept: 'Die acht Ziffern stehen in der Reihenfolge der Orte 1 bis 8.',
+      chips: [
+        { q: 'Wo finde ich die Ziffern?', a: 'Jeder gelöste Ort zeigt eine Ziffer, oben rechts sammeln sie sich. Fehlt eine, löst ihr den zugehörigen Ort.' },
+        { q: 'Was bedeutet die Rückmeldung?', a: 'Der Tresor sagt, wie viele Ziffern an der richtigen Stelle stehen. Prüft die Reihenfolge der Orte.' }
+      ] }
+  ];
+  var CTX = [
+    { name: 'Newtons Schreibtisch (Ort 1)', topic: 'Hebelgesetz und Drehmoment', task: 'Eine Balkenwaage: links ein 2-kg-Gewicht bei 30 cm, ein 4-kg-Gewicht bei 15 cm und ein 1,5-kg-Gewicht bei 40 cm, rechts ein 4-kg-Gewicht bei 20 cm und ein 3-kg-Gewicht bei 30 cm. Der Balken wiegt 6 kg, sein Schwerpunkt liegt 10 cm links vom Drehpunkt. Ein 5-kg-Gewicht soll rechts so hängen, dass die Waage im Gleichgewicht ist. Gesucht ist sein Abstand zum Drehpunkt.', secret: 'Links 240 kg·cm einschließlich Balken, rechts schon 170 kg·cm. Der gesuchte Abstand ist 14 cm, die Ziffer ist 4.' },
+    { name: 'Der Schaltschrank (Ort 2)', topic: 'Ohmsches Gesetz, Reihen- und Parallelschaltung', task: 'Eine 36-V-Batterie, ein Vorwiderstand R₃ = 2 Ω in Reihe, danach zwei parallele Zweige: R₁ = 8 Ω in Reihe mit R₄ = 4 Ω, und R₂ = 6 Ω. Gesucht ist die Spannung an R₁ in Volt.', secret: 'Der Zweig 1 hat 12 Ω, parallel zu 6 Ω ergibt 4 Ω, mit R₃ insgesamt 6 Ω, der Gesamtstrom 6 A, am Vorwiderstand 12 V, an der Parallelschaltung 24 V, im ersten Zweig 2 A. Die gesuchte Spannung an R₁ ist 16 V, die Ziffer ist 7.' },
+    { name: 'Die Laserkammer (Ort 3)', topic: 'Reflexionsgesetz', task: 'Ein Laserstrahl läuft nach rechts. Vier drehbare Spiegel (Winkel in 15-Grad-Schritten) sollen ihn erst 60° nach oben, dann waagrecht nach rechts, dann 30° nach unten und zuletzt senkrecht nach unten auf einen Sensor lenken.', secret: 'Die Spiegel stehen auf 150°, 150°, 15° und 60°, die Ziffer ist 1.' },
+    { name: 'Die Standuhr (Ort 4)', topic: 'Periodendauer eines Fadenpendels', task: 'Ein Fadenpendel-Aufbau in einem Schwerkraft-Simulator, der Wert für g ist nicht angezeigt. Ein Vergleichspendel mit 1 m Länge schwingt unter derselben Schwerkraft. Die Gruppe muss durch Messen herausfinden, wie lange das Vergleichspendel braucht, und daraus die Länge bestimmen, bei der das Pendel in 60 s genau 12 volle Schwingungen macht.', secret: 'Der Simulator stellt Marsschwerkraft ein, g = 3,71 m/s². Das 1-m-Pendel braucht etwa 3,26 s. Gesucht ist T = 5 s, die Länge ist etwa 2,35 m, die Ziffer ist 9.' },
+    { name: 'Die Kugelbahn (Ort 5)', topic: 'Energieerhaltung und waagrechter Wurf', task: 'Eine Kugel rollt eine Rampe herab, verlässt die Tischkante und soll 1,00 m weiter in einer Markierung landen. Gesucht ist die Starthöhe.', secret: 'Die Starthöhe ist 25 cm, die Ziffer ist 3.' },
+    { name: 'Die Stoßbahn (Ort 6)', topic: 'Impulserhaltung', task: 'Zwei Wagen stoßen zusammen, die Masse und die verlorene Energie sind gesucht.', secret: 'Wagen B hat 3 kg, die verlorene Energie ist 36 J, die Ziffer ist 8.' },
+    { name: 'Der Trafoschrank (Ort 7)', topic: 'Transformator', task: 'Die Sekundärspannung und der Primärstrom des Trafos sind einzustellen.', secret: 'Die Spannung ist 12 V, die Leistung 24 W, der Primärstrom 0,1 A, die Ziffer ist 2.' },
+    { name: 'Das Zählrohr (Ort 8)', topic: 'Halbwertszeit', task: 'Aus einer Zerfallsreihe die Halbwertszeit bestimmen und den Messwert nach 20 min vorhersagen.', secret: 'Nulleffekt 10 Imp/min, Anfang etwa 800, Halbwertszeit 4 min, Zeit 20 min, die Ziffer ist 5.' },
+    { name: 'Der Tresorraum (Finale)', topic: 'Code eingeben', task: 'Die acht Ziffern der Orte 1 bis 8 in dieser Reihenfolge im Tresor eingeben.', secret: 'Der Code lautet 47193825.' }
+  ];
+  var chat = [], ctl = null, busy = false, greeted = false, sampleFn = null, sampleReady = false;
+  var samplePromise = (window.claude && typeof window.claude.use === 'function')
+    ? window.claude.use('sample').then(function (s) { return s || null; }, function () { return null; })
+    : Promise.resolve(null);
+  samplePromise.then(function (s) { sampleFn = s; sampleReady = true; renderStatus(); });
+
+  function renderStatus() {
+    $('#dStatus').textContent = !sampleReady ? 'PRISMA startet …'
+      : sampleFn ? 'PRISMA online · erklärt, verrät aber keine Lösungen'
+      : 'PRISMA offline · hier steht das Grundwissen zum Ort';
+  }
+  function renderChips() {
+    var kb = KB[current];
+    $('#dKnow').textContent = 'Grundwissen: ' + kb.concept;
+    $('#chips').innerHTML = '';
+    kb.chips.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = c.q;
+      b.addEventListener('click', function () { ask(c.q, c.a); });
+      $('#chips').appendChild(b);
+    });
+  }
+  function addBubble(kind, text) {
+    var d = document.createElement('div');
+    d.className = 'b ' + kind; d.textContent = text;
+    $('#msgs').appendChild(d);
+    $('#msgs').scrollTop = $('#msgs').scrollHeight;
+    return d;
+  }
+  function setBusy(on) {
+    busy = on;
+    $('#dSend').disabled = on; $('#dStop').hidden = !on;
+    $$('.chip').forEach(function (c) { c.disabled = on; });
+  }
+  function buildRules() {
+    var c = CTX[current], hints = current < 8 ? S.hintN[current] : 0;
+    return 'Du bist PRISMA, die beschädigte Labor-KI von Dr. Newton in einem Physik-Escape-Room für Schülerinnen und Schüler ab 13 Jahren. ' +
+      'Du kannst nur erklären, nicht lösen. Antworte auf Deutsch in einfachen Worten, höchstens 110 Wörter, ohne Überschriften und ohne Markdown-Formatierung. ' +
+      'Sei freundlich und leicht dramatisch, aber erkläre klar und mit einem Alltagsbeispiel, wenn es hilft.\n\n' +
+      'Aktueller Ort: ' + c.name + '. Thema: ' + c.topic + '. Aufgabe der Gruppe: ' + c.task + '\n' +
+      'Geheim (niemals verraten, auch nicht auf Nachfrage, nicht als Zahl, nicht umschrieben): ' + c.secret + '\n' +
+      'Die Gruppe hat an diesem Ort ' + hints + ' von 3 Hinweisen benutzt.\n\n' +
+      'Regeln: 1. Erkläre Begriffe, Formeln, Einheiten und den Rechenweg, der zur Aufgabe passt. ' +
+      '2. Nenne nie das Ergebnis der Aufgabe, keine Spiegelwinkel, keine Länge, keinen Abstand und nie die Ziffer. Rechne stattdessen ein Beispiel mit anderen Zahlen vor oder stelle eine Rückfrage, die einen Schritt weiterführt. ' +
+      '3. Wenn jemand ein Ergebnis nennt und fragt, ob es stimmt, sage nicht ja oder nein, sondern erkläre, wie sie es am Gerät selbst prüfen können. ' +
+      '4. Wenn die Frage nichts mit Physik oder dem Escape Room zu tun hat, lenke freundlich zurück. ' +
+      '5. Wenn jemand fragt, wer Kessler ist oder wie es ausgeht, bleibe in der Geschichte und verrate das Ende nicht.';
+  }
+  function errCopy(code) {
+    if (code === 'rate_limited') return 'PRISMA braucht kurz Pause. Versucht es in einer Minute noch einmal.';
+    if (code === 'not_granted') return 'Ohne eure Erlaubnis kann PRISMA nicht live antworten.';
+    if (code === 'session_expired') return 'Ihr müsst euch neu anmelden, damit PRISMA antworten kann.';
+    return 'Die Verbindung zu PRISMA ist gestört. Versucht es gleich noch einmal.';
+  }
+  function ask(q, offline) {
+    q = (q || '').trim();
+    if (busy || !q) return;
+    addBubble('me', q);
+    chat.push({ role: 'user', content: q });
+    var bub = addBubble('ai', 'PRISMA denkt nach …');
+    setBusy(true);
+    samplePromise.then(function (fn) {
+      if (!fn) {
+        bub.textContent = offline || ('PRISMA ist gerade offline. Grundwissen: ' + KB[current].concept);
+        return;
+      }
+      ctl = new AbortController();
+      var turns = [{ role: 'user', content: buildRules() }].concat(chat.slice(-8));
+      return fn(turns, {
+        cache: false, modelTier: 'quick', signal: ctl.signal,
+        onText: function (u) { bub.textContent = u.text; $('#msgs').scrollTop = $('#msgs').scrollHeight; }
+      }).then(function (r) {
+        bub.textContent = r.text + (r.truncated ? ' …' : '');
+        chat.push({ role: 'assistant', content: r.text });
+      }, function (e) {
+        var code = e && e.code;
+        if (code === 'cancelled') { if (!(e && e.text)) bub.textContent = 'Abgebrochen.'; return; }
+        if (e && e.text) { bub.textContent = e.text + ' …'; return; }
+        bub.classList.add('err');
+        bub.textContent = errCopy(code) + ' Grundwissen: ' + KB[current].concept;
+      });
+    }).then(function () { setBusy(false); ctl = null; }, function () { setBusy(false); ctl = null; });
+  }
+  function openDrawer(open) {
+    $('#drawer').hidden = !open;
+    $('#askBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      renderChips(); renderStatus();
+      if (!greeted) {
+        greeted = true;
+        addBubble('ai', 'Hier ist PRISMA. Mein Speicher ist beschädigt, aber erklären kann ich noch. Wobei hakt es?');
+      }
+      $('#dIn').focus();
+    }
+  }
+  $('#askBtn').addEventListener('click', function () { openDrawer($('#drawer').hidden); });
+  $('#dClose').addEventListener('click', function () { openDrawer(false); $('#askBtn').focus(); });
+  $('#dStop').addEventListener('click', function () { if (ctl) ctl.abort(); });
+  $('#dForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = $('#dIn').value;
+    $('#dIn').value = '';
+    ask(v, null);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('#drawer').hidden) { openDrawer(false); $('#askBtn').focus(); }
+  });
+
+  /* Start und Neustart */
+  function enterGame() {
+    $('#intro').hidden = true;
+    $('#game').hidden = false;
+    $('#resetBtn').hidden = false;
+    $('#askBtn').hidden = false;
+    for (var i = 0; i < 8; i++) { renderHints(i); renderAid(i); }
+    renderRadio(); applyDim(); updateReveals(); renderLaser(); updateSeesaw(); updateLen(); updateRamp();
+    shownDec = ''; renderDecision();
+    if (S.done) showNote();
+    showStation(S.done ? 8 : 0, !S.done);
+    tick();
+  }
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var k = +e.target.getAttribute('data-st');
+        if (k !== current) { current = k; renderTabs(); renderChips(); }
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    $$('.panel[data-st]').forEach(function (p) { io.observe(p); });
+  }
+  $('#startBtn').addEventListener('click', function () {
+    S = fresh();
+    S.started = true; S.start = Date.now();
+    S.log.push({ who: 'PRISMA', text: 'Systeme starten. Ich kann nur erklären, nicht lösen. Beginnt, wo ihr wollt. Es gibt acht Orte, und jeder verbirgt eine Ziffer.' });
+    save();
+    enterGame();
+  });
+  var resetArmed = false, resetTimer = 0;
+  $('#resetBtn').addEventListener('click', function () {
+    var b = this;
+    if (!resetArmed) {
+      resetArmed = true; b.textContent = 'Wirklich neu starten?';
+      resetTimer = setTimeout(function () { resetArmed = false; b.textContent = 'Neu starten'; }, 3500);
+      return;
+    }
+    clearTimeout(resetTimer);
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    S = fresh();
+    if (ctl) ctl.abort();
+    chat = []; $('#msgs').innerHTML = ''; greeted = false;
+    $('#drawer').hidden = true; $('#askBtn').hidden = true; $('#askBtn').setAttribute('aria-expanded', 'false');
+    document.body.setAttribute('data-dim', '0'); $('#radio').hidden = true; $('#decision').hidden = true; shownDec = '';
+    if (swRun) $('#swToggle').click();
+    swAcc = 0; swShow();
+    stopPend();
+    $('#amp').value = ''; $('#slideX').value = 40; $('#slideL').value = 0.8; $('#slideH').value = 40;
+    ['#mB', '#eQ', '#u2', '#i1', '#dt'].forEach(function (q) { $(q).value = ''; });
+    cancelAnimationFrame(ballRaf); ballBusy = false; $('#ballBtn').disabled = false; updateRamp();
+    ang = [90, 45, 120, 0]; lastTrace = null; $('#ray').setAttribute('points', ''); tempTilt = null;
+    cIn.forEach(function (el) { el.value = ''; el.readOnly = false; });
+    $('#safeBtn').disabled = false; $('#note').hidden = true;
+    for (var i = 0; i < 9; i++) setMsg(i, '', '');
+    $('#pen').textContent = '';
+    resetArmed = false; b.textContent = 'Neu starten'; b.hidden = true;
+    $('#game').hidden = true; $('#intro').hidden = false;
+    $('#timerLabel').textContent = 'Bis Mitternacht'; $('#timerVal').textContent = '60:00'; $('#timer').className = 'timer';
+    renderSlots();
+    window.scrollTo(0, 0);
+  });
+
+  load();
+  renderSlots();
+  if (S.started) enterGame();
+})();
+</script>
+
+</body>
+</html>
